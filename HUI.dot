@@ -1,0 +1,46 @@
+digraph G {
+	rankdir=TB
+	nodesep=0.4
+	ranksep=0.4;
+	splines=true;
+
+	node [shape=record, style=filled, fillcolor="#F4F4F4", width=3.1, height=1.2, fixedsize=true, fontname="Arial"];        
+
+	subgraph levels {
+		node [shape=plaintext, width=0.8, style=filled, fillcolor=none, fontname="Arial", fontcolor="#777777"];
+
+		L_0 [label="0"];
+		L_1 [label="1"];
+		L_2 [label="2"];
+
+		L_0 -> L_1 -> L_2 [style=invis];
+	}
+
+	node_0x70b5c21e0190[style=filled, fillcolor=<yellow>, label=<{ {(nil)} | {<b>+</b>} | {0x70b5c21e0190} | { 0x70b5c21e0150 | 0x70b5c21e0090} }>];
+	{ rank=same; node_0x70b5c21e0190; L_0 };
+
+	node_0x70b5c21e0150[label=<{ {0x70b5c21e0190} | {<b>*</b>} | {0x70b5c21e0150} | { 0x70b5c21e0110 | 0x70b5c21e00d0} }>];
+	{ rank=same; node_0x70b5c21e0150; L_1 };
+
+	node_0x70b5c21e0110[label=<{ {0x70b5c21e0150} | {<b>2</b>} | {0x70b5c21e0110} | { (nil) | (nil)} }>];
+	{ rank=same; node_0x70b5c21e0110; L_2 };
+
+	node_0x70b5c21e00d0[label=<{ {0x70b5c21e0150} | {<b>X</b>} | {0x70b5c21e00d0} | { (nil) | (nil)} }>];
+	{ rank=same; node_0x70b5c21e00d0; L_2 };
+
+	node_0x70b5c21e0090[label=<{ {0x70b5c21e0190} | {<b>/</b>} | {0x70b5c21e0090} | { 0x70b5c21e0050 | 0x70b5c21e0010} }>];
+	{ rank=same; node_0x70b5c21e0090; L_1 };
+
+	node_0x70b5c21e0050[label=<{ {0x70b5c21e0090} | {<b>6</b>} | {0x70b5c21e0050} | { (nil) | (nil)} }>];
+	{ rank=same; node_0x70b5c21e0050; L_2 };
+
+	node_0x70b5c21e0010[label=<{ {0x70b5c21e0090} | {<b>X</b>} | {0x70b5c21e0010} | { (nil) | (nil)} }>];
+	{ rank=same; node_0x70b5c21e0010; L_2 };
+
+	node_0x70b5c21e0190 -> node_0x70b5c21e0150;
+	node_0x70b5c21e0150 -> node_0x70b5c21e0110;
+	node_0x70b5c21e0150 -> node_0x70b5c21e00d0;
+	node_0x70b5c21e0190 -> node_0x70b5c21e0090;
+	node_0x70b5c21e0090 -> node_0x70b5c21e0050;
+	node_0x70b5c21e0090 -> node_0x70b5c21e0010;
+}
