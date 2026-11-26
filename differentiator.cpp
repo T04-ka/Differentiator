@@ -404,6 +404,8 @@ char* inorder_adjust_to_latex(char* inorder PASS_PREV_DATA) {
     return ajust_inorder;
 }
 
+//---------------------------------------------------------------------------------------------------------------------------------
+
 void expr_dump_latex(const char* latex_f_name, tree_node_t* root_ptr PASS_PREV_DATA) {
 
     ASSERT(latex_f_name);
@@ -530,7 +532,7 @@ void tree_write_postorder(FILE* write_file, tree_node_t* tree_node_ptr PASS_PREV
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-tree_node_t* read_tree(FILE* readfrom_data, tree_read_t read_t PASS_PREV_DATA) {
+tree_node_t* read_tree(FILE* readfrom_data, tree_order_t read_t PASS_PREV_DATA) {
 
     ASSERT(readfrom_data != NULL);
 
@@ -739,3 +741,52 @@ tree_node_t* parse_postorder(char** preorder_data_ptr PASS_PREV_DATA) {
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
+
+tree_node_t* $$(tree_node_t* node) {
+
+    // DUMP
+
+    return node;
+}
+
+//---------------------------------------------------------------------------------------------------------------------------------
+
+tree_node_t* operation_diff(tree_node_t* node PASS_PREV_DATA);
+
+tree_node_t* diff(tree_node_t* node PASS_PREV_DATA) {
+
+    ASSERT(node);
+
+    switch (node->type) {
+
+        case TREE_NODE_VALUE_NUM: {return _NUM(0); break;}
+        case TREE_NODE_VALUE_VAR: {return _NUM(1); break;}
+        case TREE_NODE_VALUE_OP:  {return operation_diff(node PASS_CURRENT_LOCATION); break;}
+
+        case TREE_ROOT: {}
+        default: {}
+    }
+}
+
+tree_node_t* operation_diff(tree_node_t* node PASS_PREV_DATA) {
+
+    ASSERT(node);
+    ASSERT(node->left);
+
+    switch ((tree_node_operation_t) node->value) {
+
+        case TREE_OPERATION_ADD:
+        {
+            ASSERT(node->right);
+            return _ADD(_DL, _DR);
+        }
+
+        case TREE_OPERATION_SUB:
+        {
+           ASSERT(node->right);
+           return _SUB(_DL, _DR);
+        }
+
+        default: {}
+    }
+}

@@ -10,11 +10,17 @@
 #define _NUM(N) new_node(TREE_NODE_VALUE_NUM, N, NULL, NULL PASS_CURRENT_LOCATION)
 #define _VAR    new_node(TREE_NODE_VALUE_VAR, 'X', NULL, NULL PASS_CURRENT_LOCATION)
 
+
+
+
 #define _ADD(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_ADD, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
 #define _SUB(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_SUB, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
 #define _MUL(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_MUL, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
 #define _DIV(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_DIV, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
 
+#define _DIFF(EXPR) diff(EXPR PASS_CURRENT_LOCATION)
+#define _DL         _DIFF(node->left)
+#define _DR         _DIFF(node->right)
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -71,7 +77,7 @@ enum tree_node_side_t
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-enum tree_read_t
+enum tree_order_t
 {
     TREE_PREORDER  = 1,
     TREE_INORDER   = 2,
@@ -148,7 +154,7 @@ tree_node_t* parse_preorder(char** source_data_ptr PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-tree_node_t* read_tree(FILE* preorder_data, tree_read_t read_t PASS_PREV_DATA);
+tree_node_t* read_tree(FILE* preorder_data, tree_order_t read_t PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -157,6 +163,10 @@ tree_node_t* parse_inorder(char** inorder_data_ptr PASS_PREV_DATA);
 //---------------------------------------------------------------------------------------------------------------------------------
 
 tree_node_t* parse_postorder(char** inorder_data_ptr PASS_PREV_DATA);
+
+//---------------------------------------------------------------------------------------------------------------------------------
+
+tree_node_t* diff(tree_node_t* node PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
