@@ -21,6 +21,8 @@
 #define _DIFF(EXPR) diff(EXPR PASS_CURRENT_LOCATION)
 #define _DL         _DIFF(node->left)
 #define _DR         _DIFF(node->right)
+#define _CL         tree_node_copy(node->left PASS_CURRENT_LOCATION)
+#define _CR         tree_node_copy(node->right PASS_CURRENT_LOCATION)
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -90,7 +92,7 @@ enum tree_order_t
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-tree_node_t* tree_node_create(tree_node_value_t node_t, tree_node_elem_t value);
+tree_node_t* tree_node_create(tree_node_value_t node_t, tree_node_elem_t value PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -167,6 +169,10 @@ tree_node_t* parse_postorder(char** inorder_data_ptr PASS_PREV_DATA);
 //---------------------------------------------------------------------------------------------------------------------------------
 
 tree_node_t* diff(tree_node_t* node PASS_PREV_DATA);
+
+//---------------------------------------------------------------------------------------------------------------------------------
+
+tree_node_t* tree_node_copy(tree_node_t* node PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 

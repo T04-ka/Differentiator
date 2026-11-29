@@ -1,6 +1,7 @@
 
 #include "differentiator.h"
 #include "myformat.cpp"
+#include <cfenv>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -42,9 +43,11 @@ long long read_file_size(FILE* file){
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-tree_node_t* tree_node_create(tree_node_value_t type, tree_node_elem_t value) {
+tree_node_t* tree_node_create(tree_node_value_t type, tree_node_elem_t value PASS_PREV_DATA) {
 
     tree_node_t* created_node_ptr = (tree_node_t*) calloc(1, sizeof(tree_node_t));
+
+    ASSERT(created_node_ptr);
 
     created_node_ptr->type      = type;
     created_node_ptr->value     = value;
@@ -61,7 +64,7 @@ tree_node_t* new_node(tree_node_value_t type, tree_node_elem_t value, tree_node_
 
     ASSERT(1);
 
-    tree_node_t* new_node = tree_node_create(type, value);
+    tree_node_t* new_node = tree_node_create(type, value PASS_CURRENT_LOCATION);
 
     if (type == TREE_NODE_VALUE_OP) {
 
@@ -787,6 +790,36 @@ tree_node_t* operation_diff(tree_node_t* node PASS_PREV_DATA) {
            return _SUB(_DL, _DR);
         }
 
+        case TREE_OPERATION_MUL:
+        {
+            ASSERT(node->right);
+            return _ADD(_MUL(_DL, _CR), _MUL(_CL, _DR));
+        }
+
+        case TREE_OPERATION_DIV:
+        {
+            ASSERT(node->right);
+            return _DIV(_SUB(_MUL(_DL, _CR), _MUL(_CL, _DR)), _MUL(_CR, _CR));
+        }
+
+        // case TREE_OPERATION_SIN:
+        // {
+        //     // return _SIN(_DL);
+        // }
+
         default: {}
     }
+}
+
+
+tree_node_t* tree_node_copy(tree_node_t* node PASS_PREV_DATA) {
+
+    ASSERT(node);
+
+    tree_node_t* created_node = tree_node_create(node->type, node->value PASS_CURRENT_LOCATION);
+    created_node->left = node->left;
+    created_node->right = node->right;
+    created_node->parent = node->parent;
+
+    return created_node;
 }

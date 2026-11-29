@@ -14,8 +14,8 @@
 
 int main() {
 
-    // tree_node_t* expr = _ADD(_MUL(_NUM(2), _VAR), _DIV(_NUM(6), _VAR));
-    tree_node_t* expr = _ADD(_NUM(2), _VAR);
+    tree_node_t* expr = _ADD(_MUL(_NUM(2), _VAR), _DIV(_NUM(6), _VAR));
+    // tree_node_t* expr = _ADD(_MUL(_VAR, _VAR), _NUM(3));
 
     tree_dump_in_png(expr, "EXPR.png", expr PASS_CURRENT_LOCATION);
     // tree_dump_dot_file_generate(expr, "HUI.dot", expr PASS_CURRENT_LOCATION);
