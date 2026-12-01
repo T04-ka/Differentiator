@@ -8,15 +8,15 @@
 //---------------------------------------------------------------------------------------------------------------------------------
 
 #define _NUM(N) new_node(TREE_NODE_VALUE_NUM, N, NULL, NULL PASS_CURRENT_LOCATION)
-#define _VAR    new_node(TREE_NODE_VALUE_VAR, 'X', NULL, NULL PASS_CURRENT_LOCATION)
-
-
-
+#define _VAR    new_node(TREE_NODE_VALUE_VAR, 'x', NULL, NULL PASS_CURRENT_LOCATION)
 
 #define _ADD(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_ADD, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
 #define _SUB(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_SUB, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
 #define _MUL(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_MUL, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
 #define _DIV(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_DIV, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
+#define _POW(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_POW, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
+#define _LN(EXPR)          new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_LN,  NULL,  EXPR  PASS_CURRENT_LOCATION)
+#define _EXP(EXPR)         new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_EXP, NULL,  EXPR  PASS_CURRENT_LOCATION)
 
 #define _DIFF(EXPR) diff(EXPR PASS_CURRENT_LOCATION)
 #define _DL         _DIFF(node->left)
@@ -48,14 +48,20 @@ enum tree_node_operation_t {
     TREE_OPERATION_SUB  = 1,
     TREE_OPERATION_MUL  = 2,
     TREE_OPERATION_DIV  = 3,
+    TREE_OPERATION_POW  = 4,
+    TREE_OPERATION_LN   = 5,
+    TREE_OPERATION_EXP  = 6,
 };
 
-const char * const OPERATION_NAME_LIST[4] =
+const char * const OPERATION_NAME_LIST[7] =
 {
     "+",
     "-",
     "*",
     "/",
+    "^",
+    "ln",
+    "exp",
 };
 
 //---------------------------------------------------------------------------------------------------------------------------------

@@ -1,22 +1,24 @@
 
 #include "differentiator.h"
 #include "myformat.cpp"
-#include <cfenv>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-char* inorder_adjust_to_latex(char* inorder PASS_PREV_DATA);
+char* inorder_adjust_to_latex(const char* inorder PASS_PREV_DATA);
+
+char* find_correct_closebreak(char* open_break_ptr);
+
+void change_breaks(char* open_break_ptr PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-int chrncnt(char* buf, char smpl, size_t size);
+size_t chrncnt(char* buf, char smpl, size_t size);
 
-int chrncnt(char* buf, char smpl, size_t size) {
+size_t chrncnt(char* buf, char smpl, size_t size) {
 
-    int cnt = 0;
+    size_t cnt = 0;
 
     for (size_t i = 0; i < size; i++){
 
@@ -28,6 +30,18 @@ int chrncnt(char* buf, char smpl, size_t size) {
 
     return cnt;
 }
+
+size_t strcnt(const char* buf, const char* sample);
+
+size_t strcnt(const char* buf, const char* sample) {
+
+    size_t cnt = 0;
+
+    for (const char* ptr = buf; ptr != NULL; ptr = strstr(ptr + strlen(sample), sample), cnt++) {}
+
+    return cnt - 1;
+}
+
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -66,9 +80,13 @@ tree_node_t* new_node(tree_node_value_t type, tree_node_elem_t value, tree_node_
 
     tree_node_t* new_node = tree_node_create(type, value PASS_CURRENT_LOCATION);
 
-    if (type == TREE_NODE_VALUE_OP) {
+    if (left != NULL) {
 
         tree_node_link(new_node, left, TREE_NODE_SIDE_LEFT PASS_CURRENT_LOCATION);
+    }
+
+    if (right != NULL) {
+
         tree_node_link(new_node, right, TREE_NODE_SIDE_RIGHT PASS_CURRENT_LOCATION);
     }
 
@@ -105,6 +123,7 @@ void tree_node_link(tree_node_t* parent_node_ptr, tree_node_t* daughter_node_ptr
     ASSERT(daughter_node_ptr != 0);
 
     WARNING(daughter_node_ptr->parent == NULL);
+
     daughter_node_ptr->parent = parent_node_ptr;
 
     if (side == TREE_NODE_SIDE_LEFT) {
@@ -351,7 +370,7 @@ void expr_dump_inorder_in_latex(FILE* latex_file, FILE* inorder_file PASS_PREV_D
 
     char* ajusted_inorder = inorder_adjust_to_latex(inorder PASS_CURRENT_LOCATION);
 
-    LOG("\\documentclass{article}\n\\title{j}\n\\begin{document}\n\\section{YASHA PIDORAS}");
+    LOG("\\documentclass{article}\n\\title{j}\n\\begin{document}\n\\section{YASHA PIDORAS}\n");
     LOG("$%s$\n", ajusted_inorder);
     LOG("\\end{document}");
 
@@ -359,52 +378,6 @@ void expr_dump_inorder_in_latex(FILE* latex_file, FILE* inorder_file PASS_PREV_D
     free(inorder);
 
     $std("Latex writed succesfully.\n");
-}
-
-//---------------------------------------------------------------------------------------------------------------------------------
-
-char* inorder_adjust_to_latex(char* inorder PASS_PREV_DATA) {
-
-    ASSERT(inorder);
-
-    size_t inorder_len = strlen(inorder);
-
-    size_t quot = (size_t) chrncnt(inorder, '\"', inorder_len);
-    size_t mul = (size_t) chrncnt(inorder, '*', inorder_len);
-    size_t div = (size_t) chrncnt(inorder, '/', inorder_len);
-
-    char* ajust_inorder = (char*) calloc(strlen(inorder) + 5 * (mul + div) - quot + 1, 1);
-    char* aj_inorder_ptr = ajust_inorder;
-
-    for (char* ptr = inorder; *ptr != '\0'; ptr++) {
-
-        if (*ptr == '\"') {
-
-            continue;
-        }
-
-        if (*ptr == '*') {
-
-            sprintf(aj_inorder_ptr, "%s", "\\cdot");
-            aj_inorder_ptr += 5;
-            continue;
-        }
-
-        if (*ptr == '/') {
-
-            sprintf(aj_inorder_ptr, "%s", "\\over");
-            aj_inorder_ptr += 5;
-            continue;
-        }
-
-        *(aj_inorder_ptr++) = *ptr;
-    }
-
-    *aj_inorder_ptr = '\0';
-
-    $s(ajust_inorder);
-
-    return ajust_inorder;
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
@@ -745,11 +718,155 @@ tree_node_t* parse_postorder(char** preorder_data_ptr PASS_PREV_DATA) {
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
+tree_node_t* $$(tree_node_t* node);
+
 tree_node_t* $$(tree_node_t* node) {
 
-    // DUMP
+    expr_dump_latex("LOG", node PASS_CURRENT_LOCATION);
 
     return node;
+}
+
+//---------------------------------------------------------------------------------------------------------------------------------
+
+char* find_correct_closebreak(char* open_break_ptr) {
+
+    if (*open_break_ptr != '{') {
+
+        return NULL;
+    }
+
+    // open = 1
+    // close = 0
+    //
+    // go on stroke: if { => open++, if } => close++
+    // if open == close: retun
+
+    int open = 1, close = 0;
+
+    char* str = open_break_ptr + 1;
+    for (; *str != '\0'; str++) {
+
+        if (*str == '{') {
+
+            open ++;
+        }
+
+        else if (*str == '}') {
+
+            close ++;
+        }
+
+        if (open == close) {
+
+            break;
+        }
+    }
+
+    if (*str == '\0') {
+
+        return NULL;
+    }
+
+    return str;
+}
+
+char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
+
+    ASSERT(inorder_passed);
+
+    char* inorder = strndup(inorder_passed, strlen(inorder_passed));
+
+    size_t inorder_len = strlen(inorder);
+    size_t aj_inorder_len = inorder_len;
+
+    size_t quot = chrncnt(inorder, '\"', inorder_len);
+
+    size_t mul = chrncnt(inorder, '*', inorder_len);
+    aj_inorder_len += 5 * mul;
+
+    size_t div = chrncnt(inorder, '/', inorder_len);
+    aj_inorder_len += 5 * div;
+
+    size_t ln = strcnt(inorder, "ln");
+    aj_inorder_len += ln;
+
+    size_t exp = strcnt(inorder, "exp");
+    aj_inorder_len += exp;
+
+    char* ajust_inorder = (char*) calloc(aj_inorder_len + 1, 1);
+    char* aj_inorder_ptr = ajust_inorder;
+
+    for (char* ptr = inorder; *ptr != '\0';) {
+
+        if (*ptr == '\"') {
+
+            ptr++;
+            continue;
+        }
+
+        if (*ptr == '*') {
+
+            sprintf(aj_inorder_ptr, "%s", "\\cdot");
+            aj_inorder_ptr += 5;
+            ptr++;
+            continue;
+        }
+
+        if (*ptr == '/') {
+
+            sprintf(aj_inorder_ptr, "%s", "\\over");
+            aj_inorder_ptr += 5;
+            ptr++;
+            continue;
+        }
+
+        if (!strncmp(ptr, "ln", strlen("ln"))) {
+
+            sprintf(aj_inorder_ptr, "%s", "\\ln");
+            aj_inorder_ptr += 3;
+            ptr += 3;
+
+            change_breaks(ptr PASS_CURRENT_LOCATION);
+
+            // $s(inorder);
+
+            continue;
+        }
+
+        if (!strncmp(ptr, "exp", strlen("exp"))) {
+
+            sprintf(aj_inorder_ptr, "%s", "\\exp");
+            aj_inorder_ptr += 4;
+            ptr += 4;
+
+            change_breaks(ptr PASS_CURRENT_LOCATION);
+
+            // $s(inorder);
+
+            continue;
+        }
+
+        *(aj_inorder_ptr++) = *(ptr++);
+    }
+
+    *aj_inorder_ptr = '\0';
+
+    $s(ajust_inorder);
+
+    free(inorder);
+
+    return ajust_inorder;
+}
+
+void change_breaks(char* open_break_ptr PASS_PREV_DATA) {
+
+    char* clsbrake_ptr = find_correct_closebreak(open_break_ptr);
+
+    ASSERT(clsbrake_ptr);
+
+    *(open_break_ptr) = '(';
+    *(clsbrake_ptr) = ')';
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
@@ -766,51 +883,52 @@ tree_node_t* diff(tree_node_t* node PASS_PREV_DATA) {
         case TREE_NODE_VALUE_VAR: {return _NUM(1); break;}
         case TREE_NODE_VALUE_OP:  {return operation_diff(node PASS_CURRENT_LOCATION); break;}
 
-        case TREE_ROOT: {}
         default: {}
     }
 }
 
+//---------------------------------------------------------------------------------------------------------------------------------
+
+tree_node_t* pow_diff(tree_node_t* node PASS_PREV_DATA);
+
 tree_node_t* operation_diff(tree_node_t* node PASS_PREV_DATA) {
 
     ASSERT(node);
-    ASSERT(node->left);
+    ASSERT(node->right);
 
     switch ((tree_node_operation_t) node->value) {
 
-        case TREE_OPERATION_ADD:
-        {
-            ASSERT(node->right);
-            return _ADD(_DL, _DR);
-        }
-
-        case TREE_OPERATION_SUB:
-        {
-           ASSERT(node->right);
-           return _SUB(_DL, _DR);
-        }
-
-        case TREE_OPERATION_MUL:
-        {
-            ASSERT(node->right);
-            return _ADD(_MUL(_DL, _CR), _MUL(_CL, _DR));
-        }
-
-        case TREE_OPERATION_DIV:
-        {
-            ASSERT(node->right);
-            return _DIV(_SUB(_MUL(_DL, _CR), _MUL(_CL, _DR)), _MUL(_CR, _CR));
-        }
+        case TREE_OPERATION_ADD: ASSERT(node->left); return _ADD(_DL, _DR);
+        case TREE_OPERATION_SUB: ASSERT(node->left); return _SUB(_DL, _DR);
+        case TREE_OPERATION_MUL: ASSERT(node->left); return _ADD(_MUL(_DL, _CR), _MUL(_CL, _DR));
+        case TREE_OPERATION_DIV: ASSERT(node->left); return _DIV(_SUB(_MUL(_DL, _CR), _MUL(_CL, _DR)), _MUL(_CR, _CR));
+        case TREE_OPERATION_POW: ASSERT(node->left); return pow_diff(node PASS_CURRENT_LOCATION);
+        case TREE_OPERATION_LN:  ASSERT(!node->left); return _DIV(_DR, _CR);
+        case TREE_OPERATION_EXP: ASSERT(!node->left); return _MUL(_EXP(_CR), _DR);
 
         // case TREE_OPERATION_SIN:
         // {
         //     // return _SIN(_DL);
         // }
 
-        default: {}
+        default: ASSERT(0); return NULL;
     }
 }
 
+//---------------------------------------------------------------------------------------------------------------------------------
+
+tree_node_t* pow_diff(tree_node_t* node PASS_PREV_DATA) {
+
+    // (f^g)' = exp(g * ln(f))' = exp(g * ln(f)) * (g * ln(f))' = f^g * (g' * ln(f) + g * f' / f)
+    ASSERT(node);
+
+
+
+
+    return NULL;
+}
+
+//---------------------------------------------------------------------------------------------------------------------------------
 
 tree_node_t* tree_node_copy(tree_node_t* node PASS_PREV_DATA) {
 
@@ -819,7 +937,6 @@ tree_node_t* tree_node_copy(tree_node_t* node PASS_PREV_DATA) {
     tree_node_t* created_node = tree_node_create(node->type, node->value PASS_CURRENT_LOCATION);
     created_node->left = node->left;
     created_node->right = node->right;
-    created_node->parent = node->parent;
 
     return created_node;
 }
