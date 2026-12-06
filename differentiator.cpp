@@ -1,8 +1,8 @@
-
 #include "differentiator.h"
-#include "myformat.cpp"
-#include <cstdio>
-#include <cstring>
+
+const char* html_name = "DIFF_LOG.html";
+
+int PNG_IND = 1;
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -10,7 +10,9 @@ char* inorder_adjust_to_latex(const char* inorder PASS_PREV_DATA);
 
 char* find_correct_closebreak(char* open_break_ptr);
 
-void change_breaks(char* open_break_ptr PASS_PREV_DATA);
+char* find_correct_openbreak(char* open_break_ptr, char* string_beginning);
+
+void change_breaks(char* open_break_ptr, break_t break_t, char* string_beginning PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -112,6 +114,8 @@ void tree_node_destroy(tree_node_t* tree_node_ptr, bool do_recursively PASS_PREV
         }
     }
 
+    tree_node_ptr->left = NULL;
+    tree_node_ptr->right = NULL;
     free(tree_node_ptr);
 }
 
@@ -191,29 +195,32 @@ unsigned tree_depth_search(tree_node_t* tree_node_ptr, unsigned current_rank PAS
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-void tree_dump_in_html(tree_node_t* tree_root_ptr, FILE* html_file, const char* png_name, tree_node_t* highlighted_node_ptr PASS_PREV_DATA) {
+void tree_dump_in_html(tree_node_t* tree_root_ptr, const char* html_file_name, const char* png_name, tree_node_t* highlighted_node_ptr PASS_PREV_DATA) {
 
     ASSERT(tree_root_ptr != NULL);
-    WARNING(tree_root_ptr->parent == NULL);
+
+    FILE* html_file = fopen(html_file_name, "a");
+    ASSERT(html_file);
 
     fprintf(html_file, "<!DOCTYPE html>\n");
     fprintf(html_file, "<html>\n");
     fprintf(html_file, "<head>\n");
     fprintf(html_file, "    <meta charset=\"US-ASCII\">\n");
-    fprintf(html_file, "    <title>LIST DUMP</title>\n");
+    fprintf(html_file, "    <title>%s</title>\n", html_file_name);
     fprintf(html_file, "</head>\n");
     fprintf(html_file, "<body>\n");
     fprintf(html_file, "    <p style=\"font-family: monospace;\">\n        ");
 
     tree_dump_in_png(tree_root_ptr, png_name, highlighted_node_ptr PASS_CURRENT_LOCATION);
 
-    fprintf(html_file, " DED_LOH\n");
-    fprintf(html_file, "    < -- Image insert -- >\n");
+    fprintf(html_file, " %s\n", png_name);
     fprintf(html_file, "    <img src=\"%s\" alt=\"graph.png\" style=\"max-width: 100%%; height: auto;\"><br>\n", png_name);
 
     fprintf(html_file, "\n    </p>\n");
     fprintf(html_file, "</body>\n");
     fprintf(html_file, "</html>\n");
+
+    fclose(html_file);
 
     printf("HTML dump has written succesfully.\n");
 }
@@ -232,7 +239,6 @@ void tree_nodes_dot_init_recursively(FILE* dot_file, tree_node_t* tree_node_ptr,
 void tree_dump_dot_file_generate(tree_node_t* tree_root_ptr, const char* dot_file_name, tree_node_t* highlighted_node_ptr PASS_PREV_DATA) {
 
     ASSERT(tree_root_ptr != NULL);
-    WARNING(tree_root_ptr->parent == NULL);
 
     unsigned depth = tree_depth_search(tree_root_ptr, 0 PASS_CURRENT_LOCATION);
 
@@ -771,6 +777,49 @@ char* find_correct_closebreak(char* open_break_ptr) {
     return str;
 }
 
+//---------------------------------------------------------------------------------------------------------------------------------
+
+char* find_correct_openbreak(char* close_break_ptr, char* string_beginning) {
+
+    if (*close_break_ptr != '}') {
+
+        return NULL;
+    }
+
+    // open = 1
+    // close = 0
+    //
+    // go on stroke: if { => open++, if } => close++
+    // if open == close: retun
+
+    int open = 0, close = 1;
+
+    char* str = close_break_ptr - 1;
+    for (; str != string_beginning; str--) {
+
+        if (*str == '{') {
+
+            open ++;
+        }
+
+        else if (*str == '}') {
+
+            close ++;
+        }
+
+        if (open == close) {
+
+            break;
+        }
+    }
+
+    if (str == string_beginning) return NULL;
+
+    return str;
+}
+
+//---------------------------------------------------------------------------------------------------------------------------------
+
 char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
 
     ASSERT(inorder_passed);
@@ -805,6 +854,13 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
             continue;
         }
 
+        if (*ptr == '+' || *ptr == '-') {
+
+            $d(ptr - inorder);
+            char* open_break = find_correct_openbreak(ptr - 2, inorder);
+            change_breaks(open_break - 1, OPEN_BREAK, inorder PASS_CURRENT_LOCATION);
+        }
+
         if (*ptr == '*') {
 
             sprintf(aj_inorder_ptr, "%s", "\\cdot");
@@ -827,7 +883,7 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
             aj_inorder_ptr += 3;
             ptr += 3;
 
-            change_breaks(ptr PASS_CURRENT_LOCATION);
+            change_breaks(ptr, OPEN_BREAK, inorder PASS_CURRENT_LOCATION);
 
             // $s(inorder);
 
@@ -840,7 +896,7 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
             aj_inorder_ptr += 4;
             ptr += 4;
 
-            change_breaks(ptr PASS_CURRENT_LOCATION);
+            change_breaks(ptr, OPEN_BREAK, inorder PASS_CURRENT_LOCATION);
 
             // $s(inorder);
 
@@ -859,14 +915,17 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
     return ajust_inorder;
 }
 
-void change_breaks(char* open_break_ptr PASS_PREV_DATA) {
+//---------------------------------------------------------------------------------------------------------------------------------
 
-    char* clsbrake_ptr = find_correct_closebreak(open_break_ptr);
+void change_breaks(char* brake_ptr, break_t break_t, char* string_beginning PASS_PREV_DATA) {
 
-    ASSERT(clsbrake_ptr);
+    $c(*brake_ptr);
+    char* another_brake_ptr = (break_t == CLOSE_BREAK) ? find_correct_openbreak(brake_ptr, string_beginning) : find_correct_closebreak(brake_ptr);
 
-    *(open_break_ptr) = '(';
-    *(clsbrake_ptr) = ')';
+    ASSERT(another_brake_ptr);
+
+    *brake_ptr = (break_t == CLOSE_BREAK) ? ')' : '(';
+    *another_brake_ptr = (break_t == CLOSE_BREAK) ? '(' : ')';
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
@@ -879,9 +938,9 @@ tree_node_t* diff(tree_node_t* node PASS_PREV_DATA) {
 
     switch (node->type) {
 
-        case TREE_NODE_VALUE_NUM: {return _NUM(0); break;}
-        case TREE_NODE_VALUE_VAR: {return _NUM(1); break;}
-        case TREE_NODE_VALUE_OP:  {return operation_diff(node PASS_CURRENT_LOCATION); break;}
+        case TREE_NODE_VALUE_NUM: {return $$(_NUM(0)); break;}
+        case TREE_NODE_VALUE_VAR: {return $$(_NUM(1)); break;}
+        case TREE_NODE_VALUE_OP:  {return $$(operation_diff(node PASS_CURRENT_LOCATION)); break;}
 
         default: {}
     }
@@ -896,15 +955,17 @@ tree_node_t* operation_diff(tree_node_t* node PASS_PREV_DATA) {
     ASSERT(node);
     ASSERT(node->right);
 
+    tree_node_t* diffed_tree = NULL;
+
     switch ((tree_node_operation_t) node->value) {
 
-        case TREE_OPERATION_ADD: ASSERT(node->left); return _ADD(_DL, _DR);
-        case TREE_OPERATION_SUB: ASSERT(node->left); return _SUB(_DL, _DR);
-        case TREE_OPERATION_MUL: ASSERT(node->left); return _ADD(_MUL(_DL, _CR), _MUL(_CL, _DR));
-        case TREE_OPERATION_DIV: ASSERT(node->left); return _DIV(_SUB(_MUL(_DL, _CR), _MUL(_CL, _DR)), _MUL(_CR, _CR));
-        case TREE_OPERATION_POW: ASSERT(node->left); return pow_diff(node PASS_CURRENT_LOCATION);
-        case TREE_OPERATION_LN:  ASSERT(!node->left); return _DIV(_DR, _CR);
-        case TREE_OPERATION_EXP: ASSERT(!node->left); return _MUL(_EXP(_CR), _DR);
+        case TREE_OPERATION_ADD: ASSERT(node->left); diffed_tree = _ADD(_DL, _DR); break;
+        case TREE_OPERATION_SUB: ASSERT(node->left); diffed_tree = _SUB(_DL, _DR); break;
+        case TREE_OPERATION_MUL: ASSERT(node->left); diffed_tree = _ADD(_MUL(_DL, _CR), _MUL(_CL, _DR)); break;
+        case TREE_OPERATION_DIV: ASSERT(node->left); diffed_tree = _DIV(_SUB(_MUL(_DL, _CR), _MUL(_CL, _DR)), _MUL(_CR, _CR)); break;
+        case TREE_OPERATION_POW: ASSERT(node->left); diffed_tree = pow_diff(node PASS_CURRENT_LOCATION); break;
+        case TREE_OPERATION_LN:  ASSERT(!node->left); diffed_tree = _DIV(_DR, _CR); break;
+        case TREE_OPERATION_EXP: ASSERT(!node->left); diffed_tree = _MUL(_EXP(_CR), _DR); break;
 
         // case TREE_OPERATION_SIN:
         // {
@@ -913,6 +974,8 @@ tree_node_t* operation_diff(tree_node_t* node PASS_PREV_DATA) {
 
         default: ASSERT(0); return NULL;
     }
+
+    return diffed_tree;
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
@@ -935,8 +998,42 @@ tree_node_t* tree_node_copy(tree_node_t* node PASS_PREV_DATA) {
     ASSERT(node);
 
     tree_node_t* created_node = tree_node_create(node->type, node->value PASS_CURRENT_LOCATION);
-    created_node->left = node->left;
-    created_node->right = node->right;
+
+    if (node->left)  created_node->left  = tree_node_copy(node->left  PASS_CURRENT_LOCATION);
+    if (node->right) created_node->right = tree_node_copy(node->right PASS_CURRENT_LOCATION);
 
     return created_node;
 }
+
+//---------------------------------------------------------------------------------------------------------------------------------
+#define EVAL_LEFT evaluate_tree(root->left, var_value PASS_CURRENT_LOCATION)
+#define EVAL_RIGHT evaluate_tree(root->right, var_value PASS_CURRENT_LOCATION)
+double evaluate_tree(tree_node_t* root, double var_value PASS_PREV_DATA) {
+
+    ASSERT(root);
+
+    switch (root->type) {
+
+        case TREE_NODE_VALUE_OP:
+        switch ((tree_node_operation_t) root->value) {
+
+            case TREE_OPERATION_ADD: return EVAL_LEFT + EVAL_RIGHT;
+            case TREE_OPERATION_SUB: return EVAL_LEFT - EVAL_RIGHT;
+            case TREE_OPERATION_MUL: return EVAL_LEFT * EVAL_RIGHT;
+            case TREE_OPERATION_DIV: return EVAL_LEFT / EVAL_RIGHT;
+            case TREE_OPERATION_POW: return pow(EVAL_LEFT, EVAL_RIGHT);
+            case TREE_OPERATION_LN:  return log(EVAL_RIGHT);
+            case TREE_OPERATION_EXP: return exp(EVAL_RIGHT);
+            default: ASSERT(0);
+        }
+
+        case TREE_NODE_VALUE_NUM: return root->value;
+        case TREE_NODE_VALUE_VAR: return var_value;
+        case TREE_ROOT: ASSERT(0);
+        default: ASSERT(0);
+    }
+}
+#undef EVAL_LEFT
+#undef EVAL_RIGHT
+
+//---------------------------------------------------------------------------------------------------------------------------------

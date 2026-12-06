@@ -1,1 +1,1 @@
-rm E*; rm D*
+rm E*; rm D*; rm *.png; rm LOG.*; rm *.html
