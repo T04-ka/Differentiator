@@ -1,4 +1,0 @@
-cat: fsdjfks: No such file or directory
-cat: sfsjkfd: No such file or directory
-cat: fsfsdfsf: No such file or directory
-cat: sfsjkfd: No such file or directory

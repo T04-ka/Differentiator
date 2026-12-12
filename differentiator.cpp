@@ -1,5 +1,6 @@
 #include "differentiator.h"
 #include "myformat.cpp"
+#include <cstring>
 
 const char* html_name = "DIFF_LOG.html";
 
@@ -387,11 +388,18 @@ void log_latex_create(const char* latex_f_name PASS_PREV_DATA) {
 
     ASSERT(latex_f_name);
 
+    if (!strcmp(latex_f_name, LONG_DUMP_FILE_NAME)) {
+
+        #ifndef LONG_DUMP
+        return;
+        #endif
+    }
+
     NAMECAT;
 
     FILE* latex_file = fopen(changed_latex_f_name, "w");
 
-    LOG("\\documentclass{article}\n\\title{%s}\n\\begin{document}\n\\maketitle\n", latex_f_name);
+    LOG("\\documentclass{article}\n\\title{%s}\n\\author{YASHAPIDORAS.AI}\n\\date{Dolgoprudni, \\today}\n\\begin{document}\n\\maketitle{}\n", latex_f_name);
 
     fclose(latex_file);
 }
@@ -401,6 +409,13 @@ void log_latex_create(const char* latex_f_name PASS_PREV_DATA) {
 int log_latex_close(const char* latex_f_name PASS_PREV_DATA) {
 
     ASSERT(latex_f_name);
+
+    if (!strcmp(latex_f_name, LONG_DUMP_FILE_NAME)) {
+
+        #ifndef LONG_DUMP
+        return -1;
+        #endif
+    }
 
     NAMECAT;
 
