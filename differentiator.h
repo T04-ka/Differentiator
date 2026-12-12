@@ -2,9 +2,13 @@
 #define BINTREE_H
 
 #define DEBUG
+#define LONG_DUMP
 
 #include "myformat.cpp"
 
+#ifndef LONG_DUMP_FILE_NAME
+#define LONG_DUMP_FILE_NAME "LONG_DUMP"
+#endif
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -147,11 +151,19 @@ void tree_dump_in_png(tree_node_t* tree_root_ptr, const char* png_name, tree_nod
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-void expr_dump_inorder_in_latex(FILE* latex_file, FILE* inorder_file PASS_PREV_DATA);
+int expr_dump_in_latex(const char* latex_f_name, tree_node_t* root_ptr PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-void expr_dump_latex(const char* latex_f_name, tree_node_t* root_ptr PASS_PREV_DATA);
+void log_latex_create(const char* latex_f_name PASS_PREV_DATA);
+
+//---------------------------------------------------------------------------------------------------------------------------------
+
+int log_latex_close(const char* latex_f_name PASS_PREV_DATA);
+
+//---------------------------------------------------------------------------------------------------------------------------------
+
+void log_latex_dump(const char* latex_f_name, tree_node_t* root_ptr PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 

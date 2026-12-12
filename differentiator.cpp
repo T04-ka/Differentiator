@@ -1,4 +1,5 @@
 #include "differentiator.h"
+#include "myformat.cpp"
 
 const char* html_name = "DIFF_LOG.html";
 
@@ -224,7 +225,7 @@ void tree_dump_in_html(tree_node_t* tree_root_ptr, const char* html_file_name, c
 
     fclose(html_file);
 
-    printf("HTML dump has written succesfully.\n");
+    printf("%s dump has written succesfully.\n", html_file_name);
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
@@ -366,38 +367,81 @@ void tree_dump_in_png(tree_node_t* tree_root_ptr, const char* png_name, tree_nod
 
 //---------------------------------------------------------------------------------------------------------------------------------
 #define LOG(FORMAT, ...) fprintf(latex_file, FORMAT, ##__VA_ARGS__)
-void expr_dump_inorder_in_latex(FILE* latex_file, FILE* inorder_file PASS_PREV_DATA) {
+#define NAMECAT char changed_latex_f_name[MAX_FILENAME_LEN + 4] = {}; strncat(changed_latex_f_name, latex_f_name, MAX_FILENAME_LEN); strcat(changed_latex_f_name, ".tex");
 
-    ASSERT(latex_file);
-    ASSERT(inorder_file);
-
-    char* inorder = NULL;
-    // fscanf(inorder_file, "%ms", &inorder);
-    ASSERT(fscanf(inorder_file, "%ms", &inorder) != EOF);
-    $s(inorder);
-
-    char* ajusted_inorder = inorder_adjust_to_latex(inorder PASS_CURRENT_LOCATION);
-
-    LOG("\\documentclass{article}\n\\title{j}\n\\begin{document}\n\\section{YASHA PIDORAS}\n");
-    LOG("$%s$\n", ajusted_inorder);
-    LOG("\\end{document}");
-
-    free(ajusted_inorder);
-    free(inorder);
-
-    $std("Latex writed succesfully.\n");
-}
-
-//---------------------------------------------------------------------------------------------------------------------------------
-
-void expr_dump_latex(const char* latex_f_name, tree_node_t* root_ptr PASS_PREV_DATA) {
+int expr_dump_in_latex(const char* latex_f_name, tree_node_t* root_ptr PASS_PREV_DATA) {
 
     ASSERT(latex_f_name);
     ASSERT(root_ptr);
 
-    char changed_latex_f_name[MAX_FILENAME_LEN + 4] = {};
-    strncat(changed_latex_f_name, latex_f_name, MAX_FILENAME_LEN);
-    strcat(changed_latex_f_name, ".tex");
+    log_latex_create(latex_f_name PASS_CURRENT_LOCATION);
+    log_latex_dump(latex_f_name, root_ptr PASS_CURRENT_LOCATION);
+    int return_val = log_latex_close(latex_f_name PASS_CURRENT_LOCATION);
+
+    return return_val;
+}
+
+//---------------------------------------------------------------------------------------------------------------------------------
+
+void log_latex_create(const char* latex_f_name PASS_PREV_DATA) {
+
+    ASSERT(latex_f_name);
+
+    NAMECAT;
+
+    FILE* latex_file = fopen(changed_latex_f_name, "w");
+
+    LOG("\\documentclass{article}\n\\title{%s}\n\\begin{document}\n\\maketitle\n", latex_f_name);
+
+    fclose(latex_file);
+}
+
+//---------------------------------------------------------------------------------------------------------------------------------
+
+int log_latex_close(const char* latex_f_name PASS_PREV_DATA) {
+
+    ASSERT(latex_f_name);
+
+    NAMECAT;
+
+    FILE* latex_file = fopen(changed_latex_f_name, "a");
+
+    LOG("\\end{document}\n");
+
+    fclose(latex_file);
+
+    char system_command[MAX_FILENAME_LEN * 4] = "pdflatex ";
+    strncat(system_command, latex_f_name, MAX_FILENAME_LEN);
+    strcat(system_command, ".tex >> terminal_log.log; rm ");
+    strncat(system_command, latex_f_name, MAX_FILENAME_LEN);
+    strcat(system_command, ".aux; rm ");
+    strncat(system_command, latex_f_name, MAX_FILENAME_LEN);
+    strcat(system_command, ".log;");
+    #ifndef DEBUG
+    strcat(system_command, "rm terminal_log.log");
+    #endif
+
+    $std(RED);
+    $s(system_command);
+    $std(DEF);
+
+    int system_run = system(system_command);
+
+    ASSERT(system_run != -1);
+
+    $std("%s.pdf generated succesfully.\n", latex_f_name);
+
+    return system_run;
+}
+
+//---------------------------------------------------------------------------------------------------------------------------------
+
+void log_latex_dump(const char* latex_f_name, tree_node_t* root_ptr PASS_PREV_DATA) {
+
+    ASSERT(latex_f_name);
+    ASSERT(root_ptr);
+
+    NAMECAT;
 
     FILE* latex_file = fopen(changed_latex_f_name, "a");
 
@@ -406,26 +450,24 @@ void expr_dump_latex(const char* latex_f_name, tree_node_t* root_ptr PASS_PREV_D
     fclose(temp_inorder_f);
 
     temp_inorder_f = fopen("yashadolboeb.txt", "r");
-    expr_dump_inorder_in_latex(latex_file, temp_inorder_f PASS_CURRENT_LOCATION);
+
+    char* inorder = NULL;
+    ASSERT(fscanf(temp_inorder_f, "%ms", &inorder) != EOF);
+    $s(inorder);
+
+    char* ajusted_inorder = inorder_adjust_to_latex(inorder PASS_CURRENT_LOCATION);
+
+    LOG("\\section{YASHA PIDORAS}\n$%s$\n", ajusted_inorder);
+
+    free(ajusted_inorder);
+    free(inorder);
+
     fclose(temp_inorder_f);
-
     fclose(latex_file);
-
-    system("rm yashadolboeb.txt");
-
-    char system_command[MAX_FILENAME_LEN * 4] = "pdflatex ";
-    strncat(system_command, latex_f_name, MAX_FILENAME_LEN);
-    strcat(system_command, ".tex; rm ");
-    strncat(system_command, latex_f_name, MAX_FILENAME_LEN);
-    strcat(system_command, ".aux; rm ");
-    strncat(system_command, latex_f_name, MAX_FILENAME_LEN);
-    strcat(system_command, ".log;");
-
-    $s(system_command);
-
-    ASSERT(system(system_command) != -1);
-
 }
+
+#undef LOG
+#undef NAMECAT
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -730,7 +772,10 @@ tree_node_t* $$(tree_node_t* node);
 
 tree_node_t* $$(tree_node_t* node) {
 
-    expr_dump_latex("LOG", node PASS_CURRENT_LOCATION);
+    #ifdef LONG_DUMP
+    log_latex_dump(LONG_DUMP_FILE_NAME, node PASS_CURRENT_LOCATION);
+
+    #endif
 
     return node;
 }
@@ -821,7 +866,7 @@ char* find_correct_openbreak(char* close_break_ptr, char* string_beginning) {
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
-
+/// DONT FORGET TO FREE RETURN VALUE
 char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
 
     ASSERT(inorder_passed);
