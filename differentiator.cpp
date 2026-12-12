@@ -14,6 +14,8 @@ char* find_correct_openbreak(char* open_break_ptr, char* string_beginning);
 
 void change_breaks(char* open_break_ptr, break_t break_t, char* string_beginning PASS_PREV_DATA);
 
+int change_all_breaks(char* string);
+
 //---------------------------------------------------------------------------------------------------------------------------------
 
 size_t chrncnt(char* buf, char smpl, size_t size);
@@ -856,9 +858,11 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
 
         if (*ptr == '+' || *ptr == '-') {
 
-            $d(ptr - inorder);
-            char* open_break = find_correct_openbreak(ptr - 2, inorder);
-            change_breaks(open_break - 1, OPEN_BREAK, inorder PASS_CURRENT_LOCATION);
+            // $zu(ptr - inorder);
+            // char* open_break = find_correct_openbreak(ptr - 2, inorder);
+            // $d(open_break-inorder);
+            // $d(open_break-inorder);
+            // change_breaks(open_break, OPEN_BREAK, inorder PASS_CURRENT_LOCATION);
         }
 
         if (*ptr == '*') {
@@ -883,7 +887,7 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
             aj_inorder_ptr += 3;
             ptr += 3;
 
-            change_breaks(ptr, OPEN_BREAK, inorder PASS_CURRENT_LOCATION);
+            // change_breaks(ptr, OPEN_BREAK, inorder PASS_CURRENT_LOCATION);
 
             // $s(inorder);
 
@@ -896,7 +900,7 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
             aj_inorder_ptr += 4;
             ptr += 4;
 
-            change_breaks(ptr, OPEN_BREAK, inorder PASS_CURRENT_LOCATION);
+            // change_breaks(ptr, OPEN_BREAK, inorder PASS_CURRENT_LOCATION);
 
             // $s(inorder);
 
@@ -910,7 +914,13 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
 
     $s(ajust_inorder);
 
+    ASSERT(change_all_breaks(ajust_inorder) != -1);
+
     free(inorder);
+
+    $err(RED);
+    $s(ajust_inorder);
+    $err(DEF);
 
     return ajust_inorder;
 }
@@ -926,6 +936,23 @@ void change_breaks(char* brake_ptr, break_t break_t, char* string_beginning PASS
 
     *brake_ptr = (break_t == CLOSE_BREAK) ? ')' : '(';
     *another_brake_ptr = (break_t == CLOSE_BREAK) ? '(' : ')';
+}
+
+//---------------------------------------------------------------------------------------------------------------------------------
+// TODO: сделать умную замену скобок, только где надо
+int change_all_breaks(char* string) {
+
+    if (!string) return -1;
+
+    int n_changes = 0;
+
+    for (char* s = string; *s != '\0'; s++) {
+
+        if (*s == '{') { *s = '('; n_changes++; }
+        if (*s == '}') { *s = ')'; n_changes++; }
+    }
+
+    return n_changes;
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
