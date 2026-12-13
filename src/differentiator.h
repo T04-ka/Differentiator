@@ -12,8 +12,8 @@
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-#define _NUM(N) new_node(TREE_NODE_VALUE_NUM, N, NULL, NULL PASS_CURRENT_LOCATION)
-#define _VAR    new_node(TREE_NODE_VALUE_VAR, 'x', NULL, NULL PASS_CURRENT_LOCATION)
+#define _NUM(N)       new_node(TREE_NODE_VALUE_NUM, N, NULL, NULL PASS_CURRENT_LOCATION)
+#define _VAR(NAME)    new_node(TREE_NODE_VALUE_VAR, 'x', NULL, NULL PASS_CURRENT_LOCATION)
 
 #define _ADD(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_ADD, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
 #define _SUB(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_SUB, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
@@ -24,7 +24,7 @@
 #define _EXP(EXPR)         new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_EXP, NULL,  EXPR  PASS_CURRENT_LOCATION)
 #define _SIN(EXPR)         new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_SIN, NULL,  EXPR  PASS_CURRENT_LOCATION)
 #define _COS(EXPR)         new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_COS, NULL,  EXPR  PASS_CURRENT_LOCATION)
-#define _TAN(EXPR)         new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_TAN,  NULL,  EXPR  PASS_CURRENT_LOCATION)
+#define _TAN(EXPR)         new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_TAN, NULL,  EXPR  PASS_CURRENT_LOCATION)
 #define _COT(EXPR)         new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_COT, NULL,  EXPR  PASS_CURRENT_LOCATION)
 
 #define _DIFF(EXPR) diff(EXPR PASS_CURRENT_LOCATION)
@@ -80,6 +80,9 @@ const char * const OPERATION_NAME_LIST[11] =
     "tan",
     "cot",
 };
+
+#define MAX_NUMBER_OF_VARS 100
+const char * const VAR_NAME_LIST[MAX_NUMBER_OF_VARS] = {"X"};
 
 //---------------------------------------------------------------------------------------------------------------------------------
 

@@ -16,7 +16,7 @@ int main() {
     log_latex_create(LONG_DUMP_FILE_NAME PASS_CURRENT_LOCATION);
 
     // tree_node_t* expr = _ADD(_MUL(_NUM(2), _VAR), _POW(_NUM(6), _VAR));
-    tree_node_t* expr = _EXP(_MUL(_NUM(2), _VAR));
+    tree_node_t* expr = _POW(_VAR, _NUM(2));
 
     expr_dump_in_latex("EXPR", expr PASS_CURRENT_LOCATION);
     tree_dump_in_html(expr, "GOVNO.html", "EXPR.png", expr PASS_CURRENT_LOCATION);

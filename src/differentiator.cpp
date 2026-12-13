@@ -45,13 +45,15 @@ size_t chrncnt(char* buf, char smpl, size_t size) {
     return cnt;
 }
 
+//---------------------------------------------------------------------------------------------------------------------------------
+
 size_t strcnt(const char* buf, const char* sample);
 
 size_t strcnt(const char* buf, const char* sample) {
 
     size_t cnt = 0;
 
-    for (const char* ptr = buf; ptr != NULL; ptr = strstr(ptr + strlen(sample), sample), cnt++) {}
+    for (const char* ptr = buf; ptr != (char*) strlen(sample); ptr = strstr(ptr, sample) + strlen(sample), cnt++) {}
 
     return cnt - 1;
 }
@@ -918,7 +920,9 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
     aj_inorder_len += 5 * div;
 
     COUNT_STR(ln);
+    $s(inorder);
     COUNT_STR(exp);
+    $zu(exp);
     COUNT_STR(sin);
     COUNT_STR(cos);
     COUNT_STR(tan);
@@ -974,8 +978,11 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
 
     // $s(ajust_inorder);
 
+    $s(ajust_inorder);
+
     CHNG_F_BRCKTS(ln);
     CHNG_F_BRCKTS(exp);
+    $s(ajust_inorder);
     CHNG_F_BRCKTS(sin);
     CHNG_F_BRCKTS(cos);
     CHNG_F_BRCKTS(tan);
@@ -1000,7 +1007,10 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
 
 void change_brackets(char* bracket_ptr, bracket_t bracket_t, char* string_beginning PASS_PREV_DATA) {
 
-    $c(*bracket_ptr);
+    ASSERT(bracket_ptr);
+    ASSERT(*bracket_ptr == '}' || *bracket_ptr == '{');
+    ASSERT(string_beginning);
+
     char* another_bracket_ptr = (bracket_t == CLOSE_BRACKET) ? find_correct_openbracket(bracket_ptr, string_beginning) : find_correct_closebracket(bracket_ptr);
 
     ASSERT(another_bracket_ptr);
@@ -1143,6 +1153,10 @@ double evaluate_tree(tree_node_t* root, double var_value PASS_PREV_DATA) {
             case TREE_OPERATION_POW: return pow(EVAL_LEFT, EVAL_RIGHT);
             case TREE_OPERATION_LN:  return log(EVAL_RIGHT);
             case TREE_OPERATION_EXP: return exp(EVAL_RIGHT);
+            case TREE_OPERATION_SIN: return sin(EVAL_RIGHT);
+            case TREE_OPERATION_COS: return cos(EVAL_RIGHT);
+            case TREE_OPERATION_TAN: return tan(EVAL_RIGHT);
+            case TREE_OPERATION_COT: return 1.0 / tan(EVAL_RIGHT);
             default: ASSERT(0);
         }
 
