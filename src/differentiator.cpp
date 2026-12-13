@@ -436,10 +436,6 @@ int log_latex_close(const char* latex_f_name PASS_PREV_DATA) {
     strcat(system_command, "rm terminal_log.log");
     #endif
 
-    $std(RED);
-    $s(system_command);
-    $std(DEF);
-
     int system_run = system(system_command);
 
     ASSERT(system_run != -1);
@@ -468,7 +464,7 @@ void log_latex_dump(const char* latex_f_name, tree_node_t* root_ptr PASS_PREV_DA
 
     char* inorder = NULL;
     ASSERT(fscanf(temp_inorder_f, "%ms", &inorder) != EOF);
-    $s(inorder);
+    // $s(inorder);
 
     char* ajusted_inorder = inorder_adjust_to_latex(inorder PASS_CURRENT_LOCATION);
 
@@ -479,6 +475,7 @@ void log_latex_dump(const char* latex_f_name, tree_node_t* root_ptr PASS_PREV_DA
 
     fclose(temp_inorder_f);
     fclose(latex_file);
+    system("rm yashadolboeb.txt");
 }
 
 #undef LOG
@@ -881,7 +878,18 @@ char* find_correct_openbreak(char* close_break_ptr, char* string_beginning) {
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
+// TODO:  TODO: TODO: !!!! SUKA PODELI TI ETU HUETU NA CHASTI !!!! TODO: TODO: TODO:
 /// DONT FORGET TO FREE RETURN VALUE
+
+#define COUNT_STR(OP) size_t OP = strcnt(inorder, #OP); aj_inorder_len += OP;
+#define STR_OP_HANDLE(OP)                   \
+if (!strncmp(ptr, #OP, strlen("OP"))) {     \
+                                            \
+    sprintf(aj_inorder_ptr, "\\"#OP);       \
+    aj_inorder_ptr += strlen(#OP) + 1;      \
+    ptr += strlen(#OP) + 1;                 \
+    continue;                               \
+}
 char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
 
     ASSERT(inorder_passed);
@@ -899,11 +907,12 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
     size_t div = chrncnt(inorder, '/', inorder_len);
     aj_inorder_len += 5 * div;
 
-    size_t ln = strcnt(inorder, "ln");
-    aj_inorder_len += ln;
-
-    size_t exp = strcnt(inorder, "exp");
-    aj_inorder_len += exp;
+    COUNT_STR(ln);
+    COUNT_STR(exp);
+    COUNT_STR(sin);
+    COUNT_STR(cos);
+    COUNT_STR(tan);
+    COUNT_STR(cot);
 
     char* ajust_inorder = (char*) calloc(aj_inorder_len + 1, 1);
     char* aj_inorder_ptr = ajust_inorder;
@@ -941,46 +950,27 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
             continue;
         }
 
-        if (!strncmp(ptr, "ln", strlen("ln"))) {
-
-            sprintf(aj_inorder_ptr, "%s", "\\ln");
-            aj_inorder_ptr += 3;
-            ptr += 3;
-
-            // change_breaks(ptr, OPEN_BREAK, inorder PASS_CURRENT_LOCATION);
-
-            // $s(inorder);
-
-            continue;
-        }
-
-        if (!strncmp(ptr, "exp", strlen("exp"))) {
-
-            sprintf(aj_inorder_ptr, "%s", "\\exp");
-            aj_inorder_ptr += 4;
-            ptr += 4;
-
-            // change_breaks(ptr, OPEN_BREAK, inorder PASS_CURRENT_LOCATION);
-
-            // $s(inorder);
-
-            continue;
-        }
+        STR_OP_HANDLE(ln);
+        STR_OP_HANDLE(exp);
+        STR_OP_HANDLE(sin);
+        STR_OP_HANDLE(cos);
+        STR_OP_HANDLE(tan);
+        STR_OP_HANDLE(cot);
 
         *(aj_inorder_ptr++) = *(ptr++);
     }
 
     *aj_inorder_ptr = '\0';
 
-    $s(ajust_inorder);
+    // $s(ajust_inorder);
 
     ASSERT(change_all_breaks(ajust_inorder) != -1);
 
     free(inorder);
 
-    $err(RED);
-    $s(ajust_inorder);
-    $err(DEF);
+//     $err(RED);
+//     $s(ajust_inorder);
+//     $err(DEF);
 
     return ajust_inorder;
 }
@@ -1046,18 +1036,17 @@ tree_node_t* operation_diff(tree_node_t* node PASS_PREV_DATA) {
 
     switch ((tree_node_operation_t) node->value) {
 
-        case TREE_OPERATION_ADD: ASSERT(node->left); diffed_tree = _ADD(_DL, _DR); break;
-        case TREE_OPERATION_SUB: ASSERT(node->left); diffed_tree = _SUB(_DL, _DR); break;
-        case TREE_OPERATION_MUL: ASSERT(node->left); diffed_tree = _ADD(_MUL(_DL, _CR), _MUL(_CL, _DR)); break;
-        case TREE_OPERATION_DIV: ASSERT(node->left); diffed_tree = _DIV(_SUB(_MUL(_DL, _CR), _MUL(_CL, _DR)), _MUL(_CR, _CR)); break;
-        case TREE_OPERATION_POW: ASSERT(node->left); diffed_tree = pow_diff(node PASS_CURRENT_LOCATION); break;
+        case TREE_OPERATION_ADD: ASSERT(node->left);  diffed_tree = _ADD(_DL, _DR); break;
+        case TREE_OPERATION_SUB: ASSERT(node->left);  diffed_tree = _SUB(_DL, _DR); break;
+        case TREE_OPERATION_MUL: ASSERT(node->left);  diffed_tree = _ADD(_MUL(_DL, _CR), _MUL(_CL, _DR)); break;
+        case TREE_OPERATION_DIV: ASSERT(node->left);  diffed_tree = _DIV(_SUB(_MUL(_DL, _CR), _MUL(_CL, _DR)), _MUL(_CR, _CR)); break;
+        case TREE_OPERATION_POW: ASSERT(node->left);  diffed_tree =  pow_diff(node PASS_CURRENT_LOCATION); break;
         case TREE_OPERATION_LN:  ASSERT(!node->left); diffed_tree = _DIV(_DR, _CR); break;
         case TREE_OPERATION_EXP: ASSERT(!node->left); diffed_tree = _MUL(_EXP(_CR), _DR); break;
-
-        // case TREE_OPERATION_SIN:
-        // {
-        //     // return _SIN(_DL);
-        // }
+        case TREE_OPERATION_SIN: ASSERT(!node->left); diffed_tree = _MUL(_COS(_CR), _DR); break;
+        case TREE_OPERATION_COS: ASSERT(!node->left); diffed_tree = _MUL(_SIN(_CR), _DR); break;
+        case TREE_OPERATION_TAN: ASSERT(!node->left); diffed_tree = _DIV(_DR, _POW(_COS(_CR), _NUM(2))); break;
+        case TREE_OPERATION_COT: ASSERT(!node->left); diffed_tree = _MUL(_NUM(-1), _DIV(_DR, _POW(_SIN(_CR), _NUM(2)))); break;
 
         default: ASSERT(0); return NULL;
     }
@@ -1068,14 +1057,14 @@ tree_node_t* operation_diff(tree_node_t* node PASS_PREV_DATA) {
 //---------------------------------------------------------------------------------------------------------------------------------
 
 tree_node_t* pow_diff(tree_node_t* node PASS_PREV_DATA) {
-
+    //                                                                   d1           d2
     // (f^g)' = exp(g * ln(f))' = exp(g * ln(f)) * (g * ln(f))' = f^g * (g' * ln(f) + g * f' / f)
     ASSERT(node);
 
+    tree_node_t* diffed_1 = _MUL(_DR, _LN(_CL));
+    tree_node_t* diffed_2 = _DIV(_MUL(_CR, _DL), _CL);
 
-
-
-    return NULL;
+    return _MUL(_POW(_CL, _CR), _ADD(diffed_1, diffed_2));
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------

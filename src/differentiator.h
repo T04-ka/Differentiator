@@ -22,6 +22,10 @@
 #define _POW(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_POW, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
 #define _LN(EXPR)          new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_LN,  NULL,  EXPR  PASS_CURRENT_LOCATION)
 #define _EXP(EXPR)         new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_EXP, NULL,  EXPR  PASS_CURRENT_LOCATION)
+#define _SIN(EXPR)         new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_SIN, NULL,  EXPR  PASS_CURRENT_LOCATION)
+#define _COS(EXPR)         new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_COS, NULL,  EXPR  PASS_CURRENT_LOCATION)
+#define _TAN(EXPR)         new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_TAN,  NULL,  EXPR  PASS_CURRENT_LOCATION)
+#define _COT(EXPR)         new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_COT, NULL,  EXPR  PASS_CURRENT_LOCATION)
 
 #define _DIFF(EXPR) diff(EXPR PASS_CURRENT_LOCATION)
 #define _DL         _DIFF(node->left)
@@ -56,9 +60,13 @@ enum tree_node_operation_t {
     TREE_OPERATION_POW  = 4,
     TREE_OPERATION_LN   = 5,
     TREE_OPERATION_EXP  = 6,
+    TREE_OPERATION_SIN  = 7,
+    TREE_OPERATION_COS  = 8,
+    TREE_OPERATION_TAN  = 9,
+    TREE_OPERATION_COT  = 10,
 };
 
-const char * const OPERATION_NAME_LIST[7] =
+const char * const OPERATION_NAME_LIST[11] =
 {
     "+",
     "-",
@@ -67,6 +75,10 @@ const char * const OPERATION_NAME_LIST[7] =
     "^",
     "ln",
     "exp",
+    "sin",
+    "cos",
+    "tan",
+    "cot",
 };
 
 //---------------------------------------------------------------------------------------------------------------------------------
