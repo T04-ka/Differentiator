@@ -1,6 +1,5 @@
 #include "differentiator.h"
 #include "myformat.cpp"
-#include <cstring>
 
 const char* html_name = "DIFF_LOG.html";
 
@@ -8,15 +7,24 @@ int PNG_IND = 1;
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
+enum bracket_t
+{
+    OPEN_BRACKET  = 1,
+    CLOSE_BRACKET = 2,
+};
+
+//---------------------------------------------------------------------------------------------------------------------------------
 char* inorder_adjust_to_latex(const char* inorder PASS_PREV_DATA);
 
-char* find_correct_closebreak(char* open_break_ptr);
+char* find_correct_closebracket(char* open_bracket_ptr);
 
-char* find_correct_openbreak(char* open_break_ptr, char* string_beginning);
+char* find_correct_openbracket(char* open_bracket_ptr, char* string_beginning);
 
-void change_breaks(char* open_break_ptr, break_t break_t, char* string_beginning PASS_PREV_DATA);
+void change_brackets(char* open_bracket_ptr, bracket_t bracket_t, char* string_beginning PASS_PREV_DATA);
 
-int change_all_breaks(char* string);
+int change_function_brackets(char* string, const char* character, size_t n_occurrences);
+
+void change_pm_brackets(char* string PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -794,9 +802,9 @@ tree_node_t* $$(tree_node_t* node) {
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-char* find_correct_closebreak(char* open_break_ptr) {
+char* find_correct_closebracket(char* open_bracket_ptr) {
 
-    if (*open_break_ptr != '{') {
+    if (*open_bracket_ptr != '{') {
 
         return NULL;
     }
@@ -809,7 +817,7 @@ char* find_correct_closebreak(char* open_break_ptr) {
 
     int open = 1, close = 0;
 
-    char* str = open_break_ptr + 1;
+    char* str = open_bracket_ptr + 1;
     for (; *str != '\0'; str++) {
 
         if (*str == '{') {
@@ -838,9 +846,9 @@ char* find_correct_closebreak(char* open_break_ptr) {
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-char* find_correct_openbreak(char* close_break_ptr, char* string_beginning) {
+char* find_correct_openbracket(char* close_bracket_ptr, char* string_beginning) {
 
-    if (*close_break_ptr != '}') {
+    if (*close_bracket_ptr != '}') {
 
         return NULL;
     }
@@ -853,7 +861,7 @@ char* find_correct_openbreak(char* close_break_ptr, char* string_beginning) {
 
     int open = 0, close = 1;
 
-    char* str = close_break_ptr - 1;
+    char* str = close_bracket_ptr - 1;
     for (; str != string_beginning; str--) {
 
         if (*str == '{') {
@@ -890,6 +898,8 @@ if (!strncmp(ptr, #OP, strlen("OP"))) {     \
     ptr += strlen(#OP) + 1;                 \
     continue;                               \
 }
+#define CHNG_F_BRCKTS(F) change_function_brackets(ajust_inorder, #F, F);
+
 char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
 
     ASSERT(inorder_passed);
@@ -964,7 +974,14 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
 
     // $s(ajust_inorder);
 
-    ASSERT(change_all_breaks(ajust_inorder) != -1);
+    CHNG_F_BRCKTS(ln);
+    CHNG_F_BRCKTS(exp);
+    CHNG_F_BRCKTS(sin);
+    CHNG_F_BRCKTS(cos);
+    CHNG_F_BRCKTS(tan);
+    CHNG_F_BRCKTS(cot);
+
+    change_pm_brackets(ajust_inorder PASS_CURRENT_LOCATION);
 
     free(inorder);
 
@@ -975,35 +992,61 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
     return ajust_inorder;
 }
 
+#undef COUNT_STR
+#undef STR_OP_HANDLE
+#undef CHNG_F_BRCKTS
+
 //---------------------------------------------------------------------------------------------------------------------------------
 
-void change_breaks(char* brake_ptr, break_t break_t, char* string_beginning PASS_PREV_DATA) {
+void change_brackets(char* bracket_ptr, bracket_t bracket_t, char* string_beginning PASS_PREV_DATA) {
 
-    $c(*brake_ptr);
-    char* another_brake_ptr = (break_t == CLOSE_BREAK) ? find_correct_openbreak(brake_ptr, string_beginning) : find_correct_closebreak(brake_ptr);
+    $c(*bracket_ptr);
+    char* another_bracket_ptr = (bracket_t == CLOSE_BRACKET) ? find_correct_openbracket(bracket_ptr, string_beginning) : find_correct_closebracket(bracket_ptr);
 
-    ASSERT(another_brake_ptr);
+    ASSERT(another_bracket_ptr);
 
-    *brake_ptr = (break_t == CLOSE_BREAK) ? ')' : '(';
-    *another_brake_ptr = (break_t == CLOSE_BREAK) ? '(' : ')';
+    *bracket_ptr = (bracket_t == CLOSE_BRACKET) ? ')' : '(';
+    *another_bracket_ptr = (bracket_t == CLOSE_BRACKET) ? '(' : ')';
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
 // TODO: сделать умную замену скобок, только где надо
-int change_all_breaks(char* string) {
+int change_function_brackets(char* string, const char* character, size_t n_occurrences) {
 
-    if (!string) return -1;
+    if (!string || !character) return -1;
 
-    int n_changes = 0;
+    size_t chr_len = strlen(character);
+    char* chr_ptr = string;
 
-    for (char* s = string; *s != '\0'; s++) {
+    for (size_t i = 0; i < n_occurrences; i++) {
 
-        if (*s == '{') { *s = '('; n_changes++; }
-        if (*s == '}') { *s = ')'; n_changes++; }
+        chr_ptr = strstr(string, character);
+        // 8888sin(sa)
+        change_brackets(chr_ptr + chr_len, OPEN_BRACKET, string PASS_CURRENT_LOCATION);
+
+        string += chr_len;
     }
 
-    return n_changes;
+    return 0;
 }
+
+//---------------------------------------------------------------------------------------------------------------------------------
+
+void change_pm_brackets(char* string PASS_PREV_DATA) {
+
+    ASSERT(string);
+
+    for (char* ptr = string; *ptr != '\0'; ptr++) {
+
+        if (*ptr != '+' && *ptr != '-') continue;
+
+        char* open = find_correct_openbracket(ptr - 1, string) - 1;
+        ASSERT(open);
+
+        change_brackets(open, OPEN_BRACKET, string PASS_CURRENT_LOCATION);
+    }
+
+    }
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
