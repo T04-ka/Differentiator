@@ -25,7 +25,7 @@ int main() {
     // tree_node_t* expr = _MUL(_VAR(zalupa), _VAR(hui));
 
     expr_dump_in_latex("EXPR", expr PASS_CURRENT_LOCATION);
-    // tree_dump_in_html(expr, "GOVNO.html", "EXPR.png", expr PASS_CURRENT_LOCATION);
+    tree_dump_in_html(expr, "GOVNO.html", "EXPR.png", expr PASS_CURRENT_LOCATION);
 
     FILE* inorder_file = fopen("inorder.txt", "w");
     tree_write_inorder(inorder_file, expr PASS_CURRENT_LOCATION);

@@ -309,8 +309,8 @@ void tree_nodes_dot_init_recursively(FILE* dot_file, tree_node_t* tree_node_ptr,
     }
     else {
 
-        WRITE_DOT("label=<{ {%p} | {<b>%c</b>} | {%p} | { %p | %p} }>];\n", \
-                 tree_node_ptr->parent, (int) tree_node_ptr->value, tree_node_ptr, tree_node_ptr->left, tree_node_ptr->right);
+        WRITE_DOT("label=<{ {%p} | {<b>%s</b>} | {%p} | { %p | %p} }>];\n", \
+                 tree_node_ptr->parent, (char*) (size_t) tree_node_ptr->value, tree_node_ptr, tree_node_ptr->left, tree_node_ptr->right);
     }
     WRITE_DOT("\t{ rank=same; node_%p; L_%u };\n\n", tree_node_ptr, rank);
 
