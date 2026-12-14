@@ -1193,9 +1193,11 @@ int expr_optimization(tree_node_t* node) {
 
     // в цикле вызываем функцию рекурсивного поиска нейтральных узлов, пока дерево не перестанет меняться
     // for (int temp = 0; (temp = recursive_neutral_nodes_opt(node PASS_CURRENT_LOCATION)) != 0;) {}
-    //
-
     recursive_neutral_nodes_opt(node PASS_CURRENT_LOCATION);
+    // int n_changes = 0;
+    // do {
+    //     n_changes = recursive_neutral_nodes_opt(node PASS_CURRENT_LOCATION);
+    // } while (n_changes);
 
     return 0;
 
@@ -1214,13 +1216,13 @@ int recursive_neutral_nodes_opt(tree_node_t* node PASS_PREV_DATA) {
 
     ASSERT(node);
     $p(node);
-    ASSERT(LEFT);
-    ASSERT(RIGHT);
 
     int n_changes = 0;
 
-    if (LEFT->type == TREE_NODE_VALUE_OP)  n_changes += recursive_neutral_nodes_opt(LEFT PASS_CURRENT_LOCATION);
-    if (RIGHT->type == TREE_NODE_VALUE_OP) n_changes += recursive_neutral_nodes_opt(RIGHT PASS_CURRENT_LOCATION);
+    if (LEFT && LEFT->type == TREE_NODE_VALUE_OP)  n_changes += recursive_neutral_nodes_opt(LEFT PASS_CURRENT_LOCATION);
+    if (RIGHT && RIGHT->type == TREE_NODE_VALUE_OP)         n_changes += recursive_neutral_nodes_opt(RIGHT PASS_CURRENT_LOCATION);
+
+    // if (n_changes != 0) return n_changes;
 
     if ((tree_node_operation_t) node->value == TREE_OPERATION_ADD || node->value == TREE_OPERATION_SUB) n_changes += !isnan(pm_optimization(node PASS_CURRENT_LOCATION));
     else if ((tree_node_operation_t) node->value == TREE_OPERATION_MUL) n_changes += !isnan(mul_optimization(node PASS_CURRENT_LOCATION));
@@ -1239,6 +1241,8 @@ int DEBUG_PM_OPT_PNG_NAME = 0;
 #define IS_RIGHT_CONST (RIGHT->type == TREE_NODE_VALUE_NUM)
 #define IS_LEFT_ZERO   (is_zerod(LEFT ->value))
 #define IS_RIGHT_ZERO  (is_zerod(RIGHT->value))
+#define IS_LEFT_ONE   (is_zerod(LEFT ->value - 1))
+#define IS_RIGHT_ONE  (is_zerod(RIGHT->value - 1))
 
 void opt_replace_nodes(tree_node_t* node, tree_node_value_t new_type, double new_value);
 
@@ -1262,7 +1266,7 @@ double pm_optimization(tree_node_t* node PASS_PREV_DATA) {
 
     char png_name[100] = {};
     sprintf(png_name, "pm_opt_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
-    tree_dump_in_html(node, "PM_OPT.html", png_name, node PASS_CURRENT_LOCATION);
+    tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
 
     double return_value = NAN;
 
@@ -1277,7 +1281,7 @@ double pm_optimization(tree_node_t* node PASS_PREV_DATA) {
         {opt_replace_nodes(node, TREE_NODE_VALUE_NUM, LEFT->value - RIGHT->value); return_value = 0;}
 
     sprintf(png_name, "pm_opt_after_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
-    tree_dump_in_html(node, "PM_OPT.html", png_name, node PASS_CURRENT_LOCATION);
+    tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
 
     return return_value;
 }
@@ -1287,7 +1291,30 @@ double pm_optimization(tree_node_t* node PASS_PREV_DATA) {
 double mul_optimization(tree_node_t* node PASS_PREV_DATA) {
 
     ASSERT(node);
-    return NAN;
+
+    //                            левый узел \ правый узел | VAR                        | 0                     | 1                             | const
+    //                            VAR                      | оставлям как есть          | меняем узел на 0      | меняем узел на VAR            | оставляем как есть
+    //                            0                        | меняем узел на 0           | меняем на 0           | меняем узел на 0              | меняем на 0
+    //                            1                        | меняем узел на VAR         | меняем на 0           | меняем узел на 1              | меняем на const
+    //                            const                    | оставляем как есть         | меняем на 0           | меняем узел на const          | меняем узел на конст * конст
+
+    char png_name[100] = {};
+    sprintf(png_name, "mul_opt_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
+    tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
+
+    double return_value = NAN;
+
+    if (IS_LEFT_ZERO || IS_RIGHT_ZERO) {opt_replace_nodes(node, TREE_NODE_VALUE_NUM, 0); return_value = 0;}
+
+    else if (IS_LEFT_CONST && IS_RIGHT_CONST) {opt_replace_nodes(node, TREE_NODE_VALUE_NUM, LEFT->value * RIGHT->value); return_value = 0;}
+
+    else if (IS_LEFT_ONE)  {opt_replace_nodes(node, RIGHT->type, RIGHT->value); return_value = 0;}
+    else if (IS_RIGHT_ONE) {opt_replace_nodes(node, LEFT->type, LEFT->value); return_value = 0;}
+
+    sprintf(png_name, "pm_opt_after_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
+    tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
+
+    return return_value;
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
