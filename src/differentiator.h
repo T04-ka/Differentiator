@@ -12,8 +12,9 @@
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-#define _NUM(N)       new_node(TREE_NODE_VALUE_NUM, N, NULL, NULL PASS_CURRENT_LOCATION)
-#define _VAR(NAME)    new_node(TREE_NODE_VALUE_VAR, 'x', NULL, NULL PASS_CURRENT_LOCATION)
+#define _NUM(N)       new_node(TREE_NODE_VALUE_NUM, N,              NULL, NULL PASS_CURRENT_LOCATION)
+#define _VAR(NAME)    new_node(TREE_NODE_VALUE_VAR, (double) (size_t) #NAME, NULL, NULL PASS_CURRENT_LOCATION)
+#define _VARP(PTR)    new_node(TREE_NODE_VALUE_VAR, (double) (size_t) PTR,   NULL, NULL PASS_CURRENT_LOCATION)
 
 #define _ADD(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_ADD, EXPR1, EXPR2 PASS_CURRENT_LOCATION)
 #define _SUB(EXPR1, EXPR2) new_node(TREE_NODE_VALUE_OP, (double) TREE_OPERATION_SUB, EXPR1, EXPR2 PASS_CURRENT_LOCATION)

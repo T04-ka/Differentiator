@@ -541,7 +541,7 @@ void tree_write_inorder(FILE* write_file, tree_node_t* tree_node_ptr PASS_PREV_D
     }
     else if (tree_node_ptr->type == TREE_NODE_VALUE_VAR) {
 
-        WRITE("\"%c\"", (int) tree_node_ptr->value);
+        WRITE("\"%s\"", (char*) (size_t)tree_node_ptr->value);
     }
 
     if (tree_node_ptr->right != NULL) {
@@ -850,8 +850,8 @@ char* find_correct_closebracket(char* open_bracket_ptr) {
 
 char* find_correct_openbracket(char* close_bracket_ptr, char* string_beginning) {
 
-    if (*close_bracket_ptr != '}') {
-
+    if (*close_bracket_ptr != '}' && *close_bracket_ptr != ')') {
+        // $;
         return NULL;
     }
 
@@ -866,12 +866,12 @@ char* find_correct_openbracket(char* close_bracket_ptr, char* string_beginning) 
     char* str = close_bracket_ptr - 1;
     for (; str != string_beginning; str--) {
 
-        if (*str == '{') {
+        if (*str == '{' || *str == '(') {
 
             open ++;
         }
 
-        else if (*str == '}') {
+        else if (*str == '}' || *str == ')') {
 
             close ++;
         }
@@ -920,9 +920,9 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
     aj_inorder_len += 5 * div;
 
     COUNT_STR(ln);
-    $s(inorder);
+    // $s(inorder);
     COUNT_STR(exp);
-    $zu(exp);
+    // $zu(exp);
     COUNT_STR(sin);
     COUNT_STR(cos);
     COUNT_STR(tan);
@@ -978,11 +978,9 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
 
     // $s(ajust_inorder);
 
-    $s(ajust_inorder);
 
     CHNG_F_BRCKTS(ln);
     CHNG_F_BRCKTS(exp);
-    $s(ajust_inorder);
     CHNG_F_BRCKTS(sin);
     CHNG_F_BRCKTS(cos);
     CHNG_F_BRCKTS(tan);
@@ -1008,6 +1006,10 @@ char* inorder_adjust_to_latex(const char* inorder_passed PASS_PREV_DATA) {
 void change_brackets(char* bracket_ptr, bracket_t bracket_t, char* string_beginning PASS_PREV_DATA) {
 
     ASSERT(bracket_ptr);
+    // $err(RED);
+    // $p(bracket_ptr);
+    // $err(DEF);
+    // $s(bracket_ptr);
     ASSERT(*bracket_ptr == '}' || *bracket_ptr == '{');
     ASSERT(string_beginning);
 
@@ -1050,6 +1052,7 @@ void change_pm_brackets(char* string PASS_PREV_DATA) {
 
         if (*ptr != '+' && *ptr != '-') continue;
 
+       // $s(ptr - 1);
         char* open = find_correct_openbracket(ptr - 1, string) - 1;
         ASSERT(open);
 
