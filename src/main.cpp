@@ -20,8 +20,8 @@ int main() {
     $s(names);
     $s(names + 5);
     // tree_node_t* expr = _ADD(_MUL(_NUM(2), _VARP(names)), _POW(_NUM(6), _VARP(names + 5)));
-    // tree_node_t* expr = _ADD(_MUL(_NUM(2), _VAR(x)), _POW(_NUM(6), _VAR(x)));
-    tree_node_t* expr = _MUL(_VAR(x), _NUM(2));
+    tree_node_t* expr = _ADD(_MUL(_NUM(2), _VAR(x)), _POW(_NUM(6), _VAR(x)));
+    // tree_node_t* expr = _MUL(_VAR(x), _NUM(2));
     // tree_node_t* expr = _ADD(_NUM(2), _VAR(x));
 
     expr_dump_in_latex("EXPR", expr PASS_CURRENT_LOCATION);

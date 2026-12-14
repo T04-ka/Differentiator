@@ -1084,7 +1084,8 @@ tree_node_t* diff(tree_node_t* node PASS_PREV_DATA) {
         case TREE_NODE_VALUE_VAR: {return $$(_NUM(1)); break;}
         case TREE_NODE_VALUE_OP:  {return $$(operation_diff(node PASS_CURRENT_LOCATION)); break;}
 
-        default: {}
+        case TREE_ROOT: ASSERT(0); return NULL;
+        default: ASSERT(0); return NULL;
     }
 }
 
@@ -1209,6 +1210,7 @@ int expr_optimization(tree_node_t* node) {
 double pm_optimization(tree_node_t* node PASS_PREV_DATA);
 double mul_optimization(tree_node_t* node PASS_PREV_DATA);
 double div_optimization(tree_node_t* node PASS_PREV_DATA);
+double func_optimization(tree_node_t* node PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -1219,12 +1221,14 @@ int recursive_neutral_nodes_opt(tree_node_t* node PASS_PREV_DATA) {
 
     int n_changes = 0;
 
-    if (LEFT && LEFT->type == TREE_NODE_VALUE_OP)  n_changes += recursive_neutral_nodes_opt(LEFT PASS_CURRENT_LOCATION);
+    if (LEFT && LEFT->type == TREE_NODE_VALUE_OP)           n_changes += recursive_neutral_nodes_opt(LEFT PASS_CURRENT_LOCATION);
     if (RIGHT && RIGHT->type == TREE_NODE_VALUE_OP)         n_changes += recursive_neutral_nodes_opt(RIGHT PASS_CURRENT_LOCATION);
 
     // if (n_changes != 0) return n_changes;
+    // if ((RIGHT && RIGHT->type == TREE_NODE_VALUE_OP) || (LEFT && LEFT->type == TREE_NODE_VALUE_OP)) return n_changes;
 
-    if ((tree_node_operation_t) node->value == TREE_OPERATION_ADD || node->value == TREE_OPERATION_SUB) n_changes += !isnan(pm_optimization(node PASS_CURRENT_LOCATION));
+    if ((tree_node_operation_t) node->value == TREE_OPERATION_ADD || (tree_node_operation_t) node->value == TREE_OPERATION_SUB)
+        n_changes += !isnan(pm_optimization(node PASS_CURRENT_LOCATION));
     else if ((tree_node_operation_t) node->value == TREE_OPERATION_MUL) n_changes += !isnan(mul_optimization(node PASS_CURRENT_LOCATION));
     else if ((tree_node_operation_t) node->value == TREE_OPERATION_DIV) n_changes += !isnan(div_optimization(node PASS_CURRENT_LOCATION));
 
@@ -1244,7 +1248,8 @@ int DEBUG_PM_OPT_PNG_NAME = 0;
 #define IS_LEFT_ONE   (is_zerod(LEFT ->value - 1))
 #define IS_RIGHT_ONE  (is_zerod(RIGHT->value - 1))
 
-void opt_replace_nodes(tree_node_t* node, tree_node_value_t new_type, double new_value);
+void opt_reinit_nodes(tree_node_t* node, tree_node_value_t new_type, double new_value);
+void opt_replace_nodes(tree_node_t* node, tree_node_side_t side);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -1270,15 +1275,13 @@ double pm_optimization(tree_node_t* node PASS_PREV_DATA) {
 
     double return_value = NAN;
 
-    if (IS_LEFT_VAR && IS_RIGHT_ZERO)        {opt_replace_nodes(node, TREE_NODE_VALUE_VAR, LEFT->value);  return_value = 0;}
-    else if (IS_LEFT_ZERO && IS_RIGHT_VAR)   {opt_replace_nodes(node, TREE_NODE_VALUE_VAR, RIGHT->value); return_value = 0;}
-    else if (IS_LEFT_ZERO && IS_RIGHT_ZERO)  {opt_replace_nodes(node, TREE_NODE_VALUE_NUM, 0); return_value = 0;}
-    else if (IS_LEFT_ZERO && IS_RIGHT_CONST) {opt_replace_nodes(node, TREE_NODE_VALUE_NUM, RIGHT->value); return_value = 0;}
-    else if (IS_LEFT_CONST && IS_RIGHT_ZERO) {opt_replace_nodes(node, TREE_NODE_VALUE_NUM, LEFT->value);  return_value = 0;}
+    if (IS_RIGHT_ZERO)     {opt_replace_nodes(node, TREE_NODE_SIDE_LEFT);  return_value = 0;}
+    else if (IS_LEFT_ZERO) {opt_replace_nodes(node, TREE_NODE_SIDE_RIGHT); return_value = 0;}
+
     else if (IS_LEFT_CONST && IS_RIGHT_CONST && (tree_node_operation_t) node->value == TREE_OPERATION_ADD)
-        {opt_replace_nodes(node, TREE_NODE_VALUE_NUM, LEFT->value + RIGHT->value); return_value = 0;}
+        {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, LEFT->value + RIGHT->value); return_value = 0;}
     else if (IS_LEFT_CONST && IS_RIGHT_CONST && (tree_node_operation_t) node->value == TREE_OPERATION_SUB)
-        {opt_replace_nodes(node, TREE_NODE_VALUE_NUM, LEFT->value - RIGHT->value); return_value = 0;}
+        {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, LEFT->value - RIGHT->value); return_value = 0;}
 
     sprintf(png_name, "pm_opt_after_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
     tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
@@ -1304,12 +1307,12 @@ double mul_optimization(tree_node_t* node PASS_PREV_DATA) {
 
     double return_value = NAN;
 
-    if (IS_LEFT_ZERO || IS_RIGHT_ZERO) {opt_replace_nodes(node, TREE_NODE_VALUE_NUM, 0); return_value = 0;}
+    if (IS_LEFT_ZERO || IS_RIGHT_ZERO) {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, 0); return_value = 0;}
 
-    else if (IS_LEFT_CONST && IS_RIGHT_CONST) {opt_replace_nodes(node, TREE_NODE_VALUE_NUM, LEFT->value * RIGHT->value); return_value = 0;}
+    else if (IS_LEFT_CONST && IS_RIGHT_CONST) {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, LEFT->value * RIGHT->value); return_value = 0;}
 
-    else if (IS_LEFT_ONE)  {opt_replace_nodes(node, RIGHT->type, RIGHT->value); return_value = 0;}
-    else if (IS_RIGHT_ONE) {opt_replace_nodes(node, LEFT->type, LEFT->value); return_value = 0;}
+    else if (IS_LEFT_ONE)  {opt_replace_nodes(node, TREE_NODE_SIDE_RIGHT); return_value = 0;}
+    else if (IS_RIGHT_ONE) {opt_replace_nodes(node, TREE_NODE_SIDE_LEFT); return_value = 0;}
 
     sprintf(png_name, "pm_opt_after_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
     tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
@@ -1326,12 +1329,27 @@ double div_optimization(tree_node_t* node PASS_PREV_DATA) {
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
+// доделать. ВАЖНО МЕНЯТЬ САМ УЗЕЛ, ТОЕСТЬ НУЖНО ПЕРЕДАВАТЬ УКАЗАТЕЛЬ НА НЕГО ИЛИ ХЗ ПРИДУМАТЬ ЕЩЕ КАК
+void opt_replace_nodes(tree_node_t* node, tree_node_side_t side) {
 
-void opt_replace_nodes(tree_node_t* node, tree_node_value_t new_type, double new_value) {
+    tree_node_destroy((side == TREE_NODE_SIDE_LEFT) ? node->right : node->left, true PASS_CURRENT_LOCATION);
 
-    tree_node_destroy(LEFT,  false PASS_CURRENT_LOCATION);
+    tree_node_t* new_node = (side == TREE_NODE_SIDE_LEFT) ? node->left : node->right;
+    tree_node_t* temp = node;
+
+    if (node->parent->left == node) node->parent->left = new_node;
+    else node->parent->right = new_node;
+    node = new_node;
+    tree_node_destroy(temp, false PASS_CURRENT_LOCATION);
+}
+
+//---------------------------------------------------------------------------------------------------------------------------------
+
+void opt_reinit_nodes(tree_node_t* node, tree_node_value_t new_type, double new_value) {
+
+    tree_node_destroy(LEFT,  true PASS_CURRENT_LOCATION);
     node->left = NULL;
-    tree_node_destroy(RIGHT, false PASS_CURRENT_LOCATION);
+    tree_node_destroy(RIGHT, true PASS_CURRENT_LOCATION);
     node->right = NULL;
 
     node->type =  new_type;
