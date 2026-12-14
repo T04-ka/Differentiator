@@ -1,6 +1,5 @@
 #include "differentiator.h"
 #include "myformat.cpp"
-#include <cstring>
 
 // TODO: СДЕЛАТЬ РЕФАКТОРИНГ ЧЕРЕЗ ЮНИОН
 
@@ -21,8 +20,9 @@ int main() {
     $s(names);
     $s(names + 5);
     // tree_node_t* expr = _ADD(_MUL(_NUM(2), _VARP(names)), _POW(_NUM(6), _VARP(names + 5)));
-    tree_node_t* expr = _ADD(_MUL(_NUM(2), _VAR(zalupa)), _POW(_NUM(6), _VAR(hui)));
+    // tree_node_t* expr = _ADD(_MUL(_NUM(2), _VAR(x)), _POW(_NUM(6), _VAR(x)));
     // tree_node_t* expr = _MUL(_VAR(zalupa), _VAR(hui));
+    // tree_node_t* expr = _ADD(_NUM(2), _VAR(x));
 
     expr_dump_in_latex("EXPR", expr PASS_CURRENT_LOCATION);
     tree_dump_in_html(expr, "GOVNO.html", "EXPR.png", expr PASS_CURRENT_LOCATION);
@@ -33,7 +33,11 @@ int main() {
 
     tree_node_t* dif = _DIFF(expr);
     expr_dump_in_latex("DIFF", dif PASS_CURRENT_LOCATION);
-    // tree_dump_in_html(dif, "GOVNO.html", "DIFF.png", dif PASS_CURRENT_LOCATION);
+    tree_dump_in_html(dif, "GOVNO.html", "DIFF.png", dif PASS_CURRENT_LOCATION);
+
+    expr_optimization(dif);
+    expr_dump_in_latex("DIFF_OPT", dif PASS_CURRENT_LOCATION);
+    tree_dump_in_html(dif, "GOVNO.html", "DIFF_OPT.png", dif PASS_CURRENT_LOCATION);
 
     tree_node_destroy(expr, true PASS_CURRENT_LOCATION);
 
