@@ -200,6 +200,8 @@ unsigned tree_depth_search(tree_node_t* tree_node_ptr, unsigned current_rank PAS
 
     ASSERT(tree_node_ptr);
 
+    $p(tree_node_ptr);
+
     unsigned right_max_rank = current_rank;
     unsigned left_max_rank  = current_rank;
 
@@ -1350,7 +1352,7 @@ double div_optimization(tree_node_t* node PASS_PREV_DATA) {
         double return_value = NAN;
 
         if (IS_LEFT_ZERO) {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, 0); return_value = 0;}
-        else if (IS_RIGHT_ONE) {opt_replace_nodes(node, TREE_NODE_SIDE_LEFT); return_value = 0;}
+        else if (IS_RIGHT_ONE) {node = opt_replace_nodes(node, TREE_NODE_SIDE_LEFT); return_value = 0;}
 
         // добавить сокращение дробей
 
