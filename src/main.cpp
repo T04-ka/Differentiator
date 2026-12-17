@@ -36,8 +36,8 @@ int main() {
     tree_dump_in_html(dif, "GOVNO.html", "DIFF.png", dif PASS_CURRENT_LOCATION);
 
     expr_optimization(dif);
-    expr_dump_in_latex("DIFF_OPT", dif PASS_CURRENT_LOCATION);
     tree_dump_in_html(dif, "GOVNO.html", "DIFF_OPT.png", dif PASS_CURRENT_LOCATION);
+    expr_dump_in_latex("DIFF_OPT", dif PASS_CURRENT_LOCATION);
 
     tree_node_destroy(expr, true PASS_CURRENT_LOCATION);
 

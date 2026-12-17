@@ -1148,18 +1148,18 @@ tree_node_t* tree_node_copy(tree_node_t* node PASS_PREV_DATA) {
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
-#define EVAL_LEFT evaluate_tree(root->left, var_value PASS_CURRENT_LOCATION)
-#define EVAL_RIGHT evaluate_tree(root->right, var_value PASS_CURRENT_LOCATION)
+#define EVAL_LEFT evaluate_tree(node->left, var_value PASS_CURRENT_LOCATION)
+#define EVAL_RIGHT evaluate_tree(node->right, var_value PASS_CURRENT_LOCATION)
 #define IS_EVL_NAN isnan(EVAL_LEFT)
 #define IS_EVR_NAN isnan(EVAL_RIGHT)
-double evaluate_tree(tree_node_t* root, double var_value PASS_PREV_DATA) {
+double evaluate_tree(tree_node_t* node, double var_value PASS_PREV_DATA) {
 
-    ASSERT(root);
+    ASSERT(node);
 
-    switch (root->type) {
+    switch (node->type) {
 
         case TREE_NODE_VALUE_OP:
-        switch ((tree_node_operation_t) root->value) {
+        switch ((tree_node_operation_t) node->value) {
 
             case TREE_OPERATION_ADD: return (IS_EVL_NAN || IS_EVR_NAN) ? NAN : EVAL_LEFT + EVAL_RIGHT;
             case TREE_OPERATION_SUB: return (IS_EVL_NAN || IS_EVR_NAN) ? NAN : EVAL_LEFT - EVAL_RIGHT;
@@ -1175,12 +1175,13 @@ double evaluate_tree(tree_node_t* root, double var_value PASS_PREV_DATA) {
             default: ASSERT(0);
         }
 
-        case TREE_NODE_VALUE_NUM: return root->value;
+        case TREE_NODE_VALUE_NUM: return node->value;
         case TREE_NODE_VALUE_VAR: return (isnan(var_value)) ? NAN : var_value;
         case TREE_ROOT: ASSERT(0);
         default: ASSERT(0);
     }
 }
+
 #undef EVAL_LEFT
 #undef EVAL_RIGHT
 
@@ -1239,17 +1240,19 @@ int recursive_neutral_nodes_opt(tree_node_t* node PASS_PREV_DATA) {
 
 int DEBUG_PM_OPT_PNG_NAME = 0;
 
+#define EVAL_LEFT      evaluate_tree(LEFT, NAN PASS_CURRENT_LOCATION)
+#define EVAL_RIGHT     evaluate_tree(RIGHT, NAN PASS_CURRENT_LOCATION)
 #define IS_LEFT_VAR    (LEFT->type  == TREE_NODE_VALUE_VAR)
 #define IS_RIGHT_VAR   (RIGHT->type == TREE_NODE_VALUE_VAR)
-#define IS_LEFT_CONST  (LEFT ->type == TREE_NODE_VALUE_NUM)
-#define IS_RIGHT_CONST (RIGHT->type == TREE_NODE_VALUE_NUM)
-#define IS_LEFT_ZERO   (is_zerod(LEFT ->value))
-#define IS_RIGHT_ZERO  (is_zerod(RIGHT->value))
-#define IS_LEFT_ONE   (is_zerod(LEFT ->value - 1))
-#define IS_RIGHT_ONE  (is_zerod(RIGHT->value - 1))
+#define IS_LEFT_CONST  !IS_EVL_NAN
+#define IS_RIGHT_CONST !IS_EVR_NAN
+#define IS_LEFT_ZERO   (is_zerod(EVAL_LEFT))
+#define IS_RIGHT_ZERO  (is_zerod(EVAL_RIGHT))
+#define IS_LEFT_ONE   (is_zerod(EVAL_LEFT - 1))
+#define IS_RIGHT_ONE  (is_zerod(EVAL_RIGHT - 1))
 
 void opt_reinit_nodes(tree_node_t* node, tree_node_value_t new_type, double new_value);
-void opt_replace_nodes(tree_node_t* node, tree_node_side_t side);
+tree_node_t* opt_replace_nodes(tree_node_t* node, tree_node_side_t side);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
@@ -1275,13 +1278,13 @@ double pm_optimization(tree_node_t* node PASS_PREV_DATA) {
 
     double return_value = NAN;
 
-    if (IS_RIGHT_ZERO)     {opt_replace_nodes(node, TREE_NODE_SIDE_LEFT);  return_value = 0;}
-    else if (IS_LEFT_ZERO) {opt_replace_nodes(node, TREE_NODE_SIDE_RIGHT); return_value = 0;}
+    if (IS_RIGHT_ZERO)     {node = opt_replace_nodes(node, TREE_NODE_SIDE_LEFT);  return_value = 0;}
+    else if (IS_LEFT_ZERO) {node = opt_replace_nodes(node, TREE_NODE_SIDE_RIGHT); return_value = 0;}
 
     else if (IS_LEFT_CONST && IS_RIGHT_CONST && (tree_node_operation_t) node->value == TREE_OPERATION_ADD)
-        {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, LEFT->value + RIGHT->value); return_value = 0;}
+        {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, EVAL_LEFT + EVAL_RIGHT); return_value = 0;}
     else if (IS_LEFT_CONST && IS_RIGHT_CONST && (tree_node_operation_t) node->value == TREE_OPERATION_SUB)
-        {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, LEFT->value - RIGHT->value); return_value = 0;}
+        {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, EVAL_LEFT - EVAL_RIGHT); return_value = 0;}
 
     sprintf(png_name, "pm_opt_after_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
     tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
@@ -1307,14 +1310,20 @@ double mul_optimization(tree_node_t* node PASS_PREV_DATA) {
 
     double return_value = NAN;
 
-    if (IS_LEFT_ZERO || IS_RIGHT_ZERO) {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, 0); return_value = 0;}
+    if (IS_LEFT_ZERO || IS_RIGHT_ZERO) {
 
-    else if (IS_LEFT_CONST && IS_RIGHT_CONST) {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, LEFT->value * RIGHT->value); return_value = 0;}
+        $err(GREEN);
+        $p(node);
+        $err(DEF);
 
-    else if (IS_LEFT_ONE)  {opt_replace_nodes(node, TREE_NODE_SIDE_RIGHT); return_value = 0;}
-    else if (IS_RIGHT_ONE) {opt_replace_nodes(node, TREE_NODE_SIDE_LEFT); return_value = 0;}
+        opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, 0); return_value = 0;}
 
-    sprintf(png_name, "pm_opt_after_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
+    else if (IS_LEFT_CONST && IS_RIGHT_CONST) {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, EVAL_LEFT * EVAL_RIGHT); return_value = 0;}
+
+    else if (IS_LEFT_ONE)  {node = opt_replace_nodes(node, TREE_NODE_SIDE_RIGHT); return_value = 0;}
+    else if (IS_RIGHT_ONE) {node = opt_replace_nodes(node, TREE_NODE_SIDE_LEFT); return_value = 0;}
+// вот здесь мы ремувнули node, ном нам надо его как то напечатать
+    sprintf(png_name, "mul_opt_after_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
     tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
 
     return return_value;
@@ -1330,17 +1339,30 @@ double div_optimization(tree_node_t* node PASS_PREV_DATA) {
 
 //---------------------------------------------------------------------------------------------------------------------------------
 // доделать. ВАЖНО МЕНЯТЬ САМ УЗЕЛ, ТОЕСТЬ НУЖНО ПЕРЕДАВАТЬ УКАЗАТЕЛЬ НА НЕГО ИЛИ ХЗ ПРИДУМАТЬ ЕЩЕ КАК
-void opt_replace_nodes(tree_node_t* node, tree_node_side_t side) {
+tree_node_t* opt_replace_nodes(tree_node_t* node, tree_node_side_t side) {
+
+    // 1. удаляем ненужное поддерево (!side)
+    // 3. находим, с какой стороны привязан текущий узел к родителю (если он существует)
+    // 4. parent->found_side = new_node
+    // 5. new_node->parent = parent
+    // 6. удаляем текущий узел
 
     tree_node_destroy((side == TREE_NODE_SIDE_LEFT) ? node->right : node->left, true PASS_CURRENT_LOCATION);
 
+    tree_node_t* parent_node = node->parent;
     tree_node_t* new_node = (side == TREE_NODE_SIDE_LEFT) ? node->left : node->right;
-    tree_node_t* temp = node;
 
-    if (node->parent->left == node) node->parent->left = new_node;
-    else node->parent->right = new_node;
-    node = new_node;
-    tree_node_destroy(temp, false PASS_CURRENT_LOCATION);
+    if (parent_node) {
+
+        tree_node_side_t found_side = (parent_node->left == node) ? TREE_NODE_SIDE_LEFT : TREE_NODE_SIDE_RIGHT;
+        if (found_side == TREE_NODE_SIDE_LEFT) parent_node->left  = new_node;
+        else                                   parent_node->right = new_node;
+    }
+    new_node->parent = parent_node;
+
+    tree_node_destroy(node, false PASS_CURRENT_LOCATION);
+
+    return new_node;
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
