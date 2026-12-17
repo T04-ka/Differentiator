@@ -1300,11 +1300,11 @@ double mul_optimization(tree_node_t* node PASS_PREV_DATA) {
 
     ASSERT(node);
 
-    //                            левый узел \ правый узел | VAR                        | 0                     | 1                             | const
-    //                            VAR                      | оставлям как есть          | меняем узел на 0      | меняем узел на VAR            | оставляем как есть
-    //                            0                        | меняем узел на 0           | меняем на 0           | меняем узел на 0              | меняем на 0
-    //                            1                        | меняем узел на VAR         | меняем на 0           | меняем узел на 1              | меняем на const
-    //                            const                    | оставляем как есть         | меняем на 0           | меняем узел на const          | меняем узел на конст * конст
+    //                            левый узел \ правый узел | VAR                                | 0                     | 1                             | const
+    //                            VAR                      | оставлям как есть(сделать степень) | меняем узел на 0      | меняем узел на VAR            | оставляем как есть
+    //                            0                        | меняем узел на 0                   | меняем на 0           | меняем узел на 0              | меняем на 0
+    //                            1                        | меняем узел на VAR                 | меняем на 0           | меняем узел на 1              | меняем на const
+    //                            const                    | оставляем как есть                 | меняем на 0           | меняем узел на const          | меняем узел на конст * конст
 
     char png_name[100] = {};
     sprintf(png_name, "mul_opt_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
@@ -1336,7 +1336,28 @@ double mul_optimization(tree_node_t* node PASS_PREV_DATA) {
 double div_optimization(tree_node_t* node PASS_PREV_DATA) {
 
     ASSERT(node);
-    return NAN;
+
+        //                            левый узел \ правый узел | VAR                            | 1 (меняем на левый)           | const
+        //                            VAR                      | оставлям как есть (сделать 1)  | меняем узел на VAR            | оставляем как есть
+        //                            0                        | меняем узел на 0               | меняем узел на 0              | меняем на 0
+        //                            1                        | оставляем как есть             | меняем узел на 1              | меняем на const
+        //                            const                    | оставляем как есть             | меняем узел на const          | меняем на вычисл если left = right
+
+        char png_name[100] = {};
+        sprintf(png_name, "mul_opt_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
+        tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
+
+        double return_value = NAN;
+
+        if (IS_LEFT_ZERO) {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, 0); return_value = 0;}
+        else if (IS_RIGHT_ONE) {opt_replace_nodes(node, TREE_NODE_SIDE_LEFT); return_value = 0;}
+
+        // добавить сокращение дробей
+
+        sprintf(png_name, "mul_opt_after_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
+        tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
+
+        return return_value;
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
@@ -1381,3 +1402,9 @@ void opt_reinit_nodes(tree_node_t* node, tree_node_value_t new_type, double new_
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
+
+// сделать рефакторинг на разноименные переменные
+tree_node_t* parse_input() {
+
+
+}
