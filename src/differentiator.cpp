@@ -1148,11 +1148,13 @@ tree_node_t* tree_node_copy(tree_node_t* node PASS_PREV_DATA) {
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
-#define EVAL_LEFT evaluate_tree(node->left, var_value PASS_CURRENT_LOCATION)
-#define EVAL_RIGHT evaluate_tree(node->right, var_value PASS_CURRENT_LOCATION)
+
+#define EVAL_LEFT evaluate_tree(node->left, var_value, eval_funcs PASS_CURRENT_LOCATION)
+#define EVAL_RIGHT evaluate_tree(node->right, var_value, eval_funcs PASS_CURRENT_LOCATION)
 #define IS_EVL_NAN isnan(EVAL_LEFT)
 #define IS_EVR_NAN isnan(EVAL_RIGHT)
-double evaluate_tree(tree_node_t* node, double var_value PASS_PREV_DATA) {
+
+double evaluate_tree(tree_node_t* node, double var_value, bool eval_funcs PASS_PREV_DATA) {
 
     ASSERT(node);
 
@@ -1166,12 +1168,12 @@ double evaluate_tree(tree_node_t* node, double var_value PASS_PREV_DATA) {
             case TREE_OPERATION_MUL: return (IS_EVL_NAN || IS_EVR_NAN) ? NAN : EVAL_LEFT * EVAL_RIGHT;
             case TREE_OPERATION_DIV: return (IS_EVL_NAN || IS_EVR_NAN) ? NAN : EVAL_LEFT / EVAL_RIGHT;
             case TREE_OPERATION_POW: return (IS_EVL_NAN || IS_EVR_NAN) ? NAN : pow(EVAL_LEFT, EVAL_RIGHT);
-            case TREE_OPERATION_LN:  return (IS_EVR_NAN) ? NAN : log(EVAL_RIGHT);
-            case TREE_OPERATION_EXP: return (IS_EVR_NAN) ? NAN : exp(EVAL_RIGHT);
-            case TREE_OPERATION_SIN: return (IS_EVR_NAN) ? NAN : sin(EVAL_RIGHT);
-            case TREE_OPERATION_COS: return (IS_EVR_NAN) ? NAN : cos(EVAL_RIGHT);
-            case TREE_OPERATION_TAN: return (IS_EVR_NAN) ? NAN : tan(EVAL_RIGHT);
-            case TREE_OPERATION_COT: return (IS_EVR_NAN) ? NAN : 1.0 / tan(EVAL_RIGHT);
+            case TREE_OPERATION_LN:  return (!eval_funcs || IS_EVR_NAN) ? NAN : log(EVAL_RIGHT);
+            case TREE_OPERATION_EXP: return (!eval_funcs || IS_EVR_NAN) ? NAN : exp(EVAL_RIGHT);
+            case TREE_OPERATION_SIN: return (!eval_funcs || IS_EVR_NAN) ? NAN : sin(EVAL_RIGHT);
+            case TREE_OPERATION_COS: return (!eval_funcs || IS_EVR_NAN) ? NAN : cos(EVAL_RIGHT);
+            case TREE_OPERATION_TAN: return (!eval_funcs || IS_EVR_NAN) ? NAN : tan(EVAL_RIGHT);
+            case TREE_OPERATION_COT: return (!eval_funcs || IS_EVR_NAN) ? NAN : 1.0 / tan(EVAL_RIGHT);
             default: ASSERT(0);
         }
 
@@ -1240,8 +1242,8 @@ int recursive_neutral_nodes_opt(tree_node_t* node PASS_PREV_DATA) {
 
 int DEBUG_PM_OPT_PNG_NAME = 0;
 
-#define EVAL_LEFT      evaluate_tree(LEFT, NAN PASS_CURRENT_LOCATION)
-#define EVAL_RIGHT     evaluate_tree(RIGHT, NAN PASS_CURRENT_LOCATION)
+#define EVAL_LEFT      evaluate_tree(LEFT, NAN, false PASS_CURRENT_LOCATION)
+#define EVAL_RIGHT     evaluate_tree(RIGHT, NAN, false PASS_CURRENT_LOCATION)
 #define IS_LEFT_VAR    (LEFT->type  == TREE_NODE_VALUE_VAR)
 #define IS_RIGHT_VAR   (RIGHT->type == TREE_NODE_VALUE_VAR)
 #define IS_LEFT_CONST  !IS_EVL_NAN
@@ -1338,7 +1340,7 @@ double div_optimization(tree_node_t* node PASS_PREV_DATA) {
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
-// доделать. ВАЖНО МЕНЯТЬ САМ УЗЕЛ, ТОЕСТЬ НУЖНО ПЕРЕДАВАТЬ УКАЗАТЕЛЬ НА НЕГО ИЛИ ХЗ ПРИДУМАТЬ ЕЩЕ КАК
+
 tree_node_t* opt_replace_nodes(tree_node_t* node, tree_node_side_t side) {
 
     // 1. удаляем ненужное поддерево (!side)

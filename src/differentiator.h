@@ -211,7 +211,7 @@ tree_node_t* tree_node_copy(tree_node_t* node PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-double evaluate_tree(tree_node_t* root, double var_value PASS_PREV_DATA);
+double evaluate_tree(tree_node_t* root, double var_value, bool eval_funcs PASS_PREV_DATA);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
