@@ -817,7 +817,7 @@ tree_node_t* $$(tree_node_t* node) {
 
 char* find_correct_closebracket(char* open_bracket_ptr) {
 
-    if (*open_bracket_ptr != '{') {
+    if (*open_bracket_ptr != '{' && *open_bracket_ptr != '(') {
 
         return NULL;
     }
@@ -833,12 +833,12 @@ char* find_correct_closebracket(char* open_bracket_ptr) {
     char* str = open_bracket_ptr + 1;
     for (; *str != '\0'; str++) {
 
-        if (*str == '{') {
+        if (*str == '{' || *str == '(') {
 
             open ++;
         }
 
-        else if (*str == '}') {
+        else if (*str == '}' || *str == ')') {
 
             close ++;
         }
@@ -1020,8 +1020,8 @@ void change_brackets(char* bracket_ptr, bracket_t bracket_t, char* string_beginn
     // $err(RED);
     // $p(bracket_ptr);
     // $err(DEF);
-    // $s(bracket_ptr);
-    ASSERT(*bracket_ptr == '}' || *bracket_ptr == '{');
+    $s(bracket_ptr);
+    // ASSERT(*bracket_ptr == '}' || *bracket_ptr == '{');
     ASSERT(string_beginning);
 
     char* another_bracket_ptr = (bracket_t == CLOSE_BRACKET) ? find_correct_openbracket(bracket_ptr, string_beginning) : find_correct_closebracket(bracket_ptr);
@@ -1367,27 +1367,28 @@ double div_optimization(tree_node_t* node PASS_PREV_DATA) {
 tree_node_t* opt_replace_nodes(tree_node_t* node, tree_node_side_t side) {
 
     // 1. удаляем ненужное поддерево (!side)
-    // 3. находим, с какой стороны привязан текущий узел к родителю (если он существует)
-    // 4. parent->found_side = new_node
-    // 5. new_node->parent = parent
-    // 6. удаляем текущий узел
+    // 2. реинит текущего узла на узел side
+    // 3. node->left = new_node->left, node->right = new_node->right
+    // 4. new_node->left->parent = node (и для правого тоже самое) ЕСЛИ НЕ НУЛЬ
+    // 5. удаляем new_node
 
     tree_node_destroy((side == TREE_NODE_SIDE_LEFT) ? node->right : node->left, true PASS_CURRENT_LOCATION);
 
-    tree_node_t* parent_node = node->parent;
     tree_node_t* new_node = (side == TREE_NODE_SIDE_LEFT) ? node->left : node->right;
 
-    if (parent_node) {
+    // opt_reinit_nodes(node, new_node->type, new_node->value);
+    node->type = new_node->type;
+    node->value = new_node->value;
 
-        tree_node_side_t found_side = (parent_node->left == node) ? TREE_NODE_SIDE_LEFT : TREE_NODE_SIDE_RIGHT;
-        if (found_side == TREE_NODE_SIDE_LEFT) parent_node->left  = new_node;
-        else                                   parent_node->right = new_node;
-    }
-    new_node->parent = parent_node;
+    node->left = new_node->left;
+    node->right = new_node->right;
 
-    tree_node_destroy(node, false PASS_CURRENT_LOCATION);
+    if (new_node->left) new_node->left->parent = node;
+    if (new_node->right) new_node->right->parent = node;
 
-    return new_node;
+    tree_node_destroy(new_node, false PASS_CURRENT_LOCATION);
+
+    return node;
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
@@ -1404,9 +1405,3 @@ void opt_reinit_nodes(tree_node_t* node, tree_node_value_t new_type, double new_
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
-
-// сделать рефакторинг на разноименные переменные
-tree_node_t* parse_input() {
-
-
-}

@@ -21,10 +21,10 @@ int main() {
     $s(names + 5);
     // tree_node_t* expr = _ADD(_MUL(_NUM(2), _VARP(names)), _POW(_NUM(6), _VARP(names + 5)));
     // tree_node_t* expr = _ADD(_MUL(_NUM(2), _VAR(x)), _POW(_NUM(6), _VAR(x)));
-    // tree_node_t* e1 = _SIN(_ADD(_MUL(_NUM(15), _POW(_VAR(x), _NUM(3))), _NUM(9)));
-    // tree_node_t* e2 = _POW(_COS(_SUB(_MUL(_NUM(15), _VAR(x)), _NUM(7))), _NUM(3));
-    // tree_node_t* expr = _ADD(e1, e2);
-    tree_node_t* expr = _ADD(_VAR(x), _SIN(_VAR(x)));
+    tree_node_t* e1 = _SIN(_ADD(_MUL(_NUM(15), _POW(_VAR(x), _NUM(3))), _NUM(9)));
+    tree_node_t* e2 = _POW(_COS(_SUB(_MUL(_NUM(15), _VAR(x)), _NUM(7))), _NUM(3));
+    tree_node_t* expr = _ADD(e1, e2);
+    // tree_node_t* expr = _SIN(_VAR(x));
     // tree_node_t* expr = _MUL(_VAR(x), _NUM(2));
     // tree_node_t* expr = _ADD(_NUM(2), _VAR(x));
 $;
