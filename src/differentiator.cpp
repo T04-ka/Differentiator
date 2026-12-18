@@ -1,5 +1,6 @@
 #include "differentiator.h"
 #include "myformat.cpp"
+#include <cstdio>
 #include <ctype.h>
 
 const char* html_name = "DIFF_LOG.html";
@@ -1412,7 +1413,7 @@ void opt_reinit_nodes(tree_node_t* node, tree_node_value_t new_type, double new_
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
-void plot_expression(tree_node_t* expr, int domain_start, int domain_end, double step) {
+void plot_expression(tree_node_t* expr, int domain_start, int domain_end, double step, const char* name) {
 
     FILE* dataf = fopen("plot_data.txt", "w");
 
@@ -1424,4 +1425,26 @@ void plot_expression(tree_node_t* expr, int domain_start, int domain_end, double
     }
 
     fclose(dataf);
+
+    FILE* plot = fopen("temp.gp", "w");
+
+    fprintf(plot, "\
+    set terminal pdfcairo enhanced font \"Arial, 12\" size 16cm, 10 cm \n\
+    set output \"%s\" \n\
+    plot \"plot_data.txt\" using 1:2 with linespoints pt 7 ps 0.1 title \"YashaPidoras\" \n\
+    set ylabel \"f(x)\" \n \
+    set xlabel \"x\" \n \
+    set grid \n \
+    unset border \n \
+    set zeroaxis \n \
+    set ytics axis \n \
+    set xtics axis \n\
+    unset output", name);
+    fclose(plot);
+
+    char command[100] = {};
+
+    sprintf(command, "gnuplot -p temp.gp; rm temp.gp; rm plot_data.txt");
+    $d(system(command));
+
 }
