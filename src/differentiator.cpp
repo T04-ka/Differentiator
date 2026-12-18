@@ -1,5 +1,6 @@
 #include "differentiator.h"
 #include "myformat.cpp"
+#include <ctype.h>
 
 const char* html_name = "DIFF_LOG.html";
 #define __DOUBLE_THRESHOLD__ 0.001
@@ -199,8 +200,6 @@ void tree_node_value_change(tree_node_t* tree_node_ptr, tree_node_elem_t new_val
 unsigned tree_depth_search(tree_node_t* tree_node_ptr, unsigned current_rank PASS_PREV_DATA) {
 
     ASSERT(tree_node_ptr);
-
-    $p(tree_node_ptr);
 
     unsigned right_max_rank = current_rank;
     unsigned left_max_rank  = current_rank;
@@ -861,6 +860,7 @@ char* find_correct_closebracket(char* open_bracket_ptr) {
 
 char* find_correct_openbracket(char* close_bracket_ptr, char* string_beginning) {
 
+    // $s(close_bracket_ptr);
     if (*close_bracket_ptr != '}' && *close_bracket_ptr != ')') {
         // $;
         return NULL;
@@ -1020,7 +1020,7 @@ void change_brackets(char* bracket_ptr, bracket_t bracket_t, char* string_beginn
     // $err(RED);
     // $p(bracket_ptr);
     // $err(DEF);
-    $s(bracket_ptr);
+    // $s(bracket_ptr);
     // ASSERT(*bracket_ptr == '}' || *bracket_ptr == '{');
     ASSERT(string_beginning);
 
@@ -1063,10 +1063,16 @@ void change_pm_brackets(char* string PASS_PREV_DATA) {
 
         if (*ptr != '+' && *ptr != '-') continue;
 
+        if (*ptr == '-' && isdigit(*(ptr + 1))) {
+
+            change_brackets(ptr - 1, OPEN_BRACKET, string PASS_CURRENT_LOCATION);
+            continue;
+        }
+
        // $s(ptr - 1);
         char* open = find_correct_openbracket(ptr - 1, string) - 1;
         ASSERT(open);
-
+        // $p(open);
         change_brackets(open, OPEN_BRACKET, string PASS_CURRENT_LOCATION);
     }
 
@@ -1112,7 +1118,7 @@ tree_node_t* operation_diff(tree_node_t* node PASS_PREV_DATA) {
         case TREE_OPERATION_LN:  ASSERT(!node->left); diffed_tree = _DIV(_DR, _CR); break;
         case TREE_OPERATION_EXP: ASSERT(!node->left); diffed_tree = _MUL(_EXP(_CR), _DR); break;
         case TREE_OPERATION_SIN: ASSERT(!node->left); diffed_tree = _MUL(_COS(_CR), _DR); break;
-        case TREE_OPERATION_COS: ASSERT(!node->left); diffed_tree = _MUL(_SIN(_CR), _DR); break;
+        case TREE_OPERATION_COS: ASSERT(!node->left); diffed_tree = _MUL(_MUL(_NUM(-1), _SIN(_CR)), _DR); break;
         case TREE_OPERATION_TAN: ASSERT(!node->left); diffed_tree = _DIV(_DR, _POW(_COS(_CR), _NUM(2))); break;
         case TREE_OPERATION_COT: ASSERT(!node->left); diffed_tree = _MUL(_NUM(-1), _DIV(_DR, _POW(_SIN(_CR), _NUM(2)))); break;
 
@@ -1222,7 +1228,7 @@ double func_optimization(tree_node_t* node PASS_PREV_DATA);
 int recursive_neutral_nodes_opt(tree_node_t* node PASS_PREV_DATA) {
 
     ASSERT(node);
-    $p(node);
+    // $p(node);
 
     int n_changes = 0;
 
@@ -1262,9 +1268,9 @@ tree_node_t* opt_replace_nodes(tree_node_t* node, tree_node_side_t side);
 
 double pm_optimization(tree_node_t* node PASS_PREV_DATA) {
 
-    $err(RED);
-    $p(node);
-    $err(DEF);
+    // $err(RED);
+    // $p(node);
+    // $err(DEF);
     ASSERT(node);
 
     //                            левый узел \ правый узел | VAR                        | 0                     | const
@@ -1405,3 +1411,17 @@ void opt_reinit_nodes(tree_node_t* node, tree_node_value_t new_type, double new_
 }
 
 //---------------------------------------------------------------------------------------------------------------------------------
+
+void plot_expression(tree_node_t* expr, int domain_start, int domain_end, double step) {
+
+    FILE* dataf = fopen("plot_data.txt", "w");
+
+    for (double x = domain_start; x < domain_end; x += step) {
+
+        double y = evaluate_tree(expr, x, true PASS_CURRENT_LOCATION);
+
+        fprintf(dataf, "%lg %lg\n", x, y);
+    }
+
+    fclose(dataf);
+}

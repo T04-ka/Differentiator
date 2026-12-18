@@ -219,4 +219,6 @@ int expr_optimization(tree_node_t* node);
 
 //---------------------------------------------------------------------------------------------------------------------------------
 
+void plot_expression(tree_node_t* expr, int domain_start, int domain_end, double step);
+
 #endif
