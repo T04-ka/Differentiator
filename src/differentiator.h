@@ -3,6 +3,7 @@
 
 #define DEBUG
 #define LONG_DUMP
+#define OPT_LOG
 
 #include "myformat.cpp"
 

@@ -1283,9 +1283,11 @@ double pm_optimization(tree_node_t* node PASS_PREV_DATA) {
     ASSERT(LEFT);
     ASSERT(RIGHT);
 
+    #ifdef OPT_LOG
     char png_name[100] = {};
     sprintf(png_name, "pm_opt_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
     tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
+    #endif
 
     double return_value = NAN;
 
@@ -1297,8 +1299,10 @@ double pm_optimization(tree_node_t* node PASS_PREV_DATA) {
     else if (IS_LEFT_CONST && IS_RIGHT_CONST && (tree_node_operation_t) node->value == TREE_OPERATION_SUB)
         {opt_reinit_nodes(node, TREE_NODE_VALUE_NUM, EVAL_LEFT - EVAL_RIGHT); return_value = 0;}
 
+    #ifdef OPT_LOG
     sprintf(png_name, "pm_opt_after_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
     tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
+    #endif
 
     return return_value;
 }
@@ -1315,9 +1319,11 @@ double mul_optimization(tree_node_t* node PASS_PREV_DATA) {
     //                            1                        | меняем узел на VAR                 | меняем на 0           | меняем узел на 1              | меняем на const
     //                            const                    | оставляем как есть                 | меняем на 0           | меняем узел на const          | меняем узел на конст * конст
 
+    #ifdef OPT_LOG
     char png_name[100] = {};
     sprintf(png_name, "mul_opt_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
     tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
+    #endif
 
     double return_value = NAN;
 
@@ -1334,8 +1340,11 @@ double mul_optimization(tree_node_t* node PASS_PREV_DATA) {
     else if (IS_LEFT_ONE)  {node = opt_replace_nodes(node, TREE_NODE_SIDE_RIGHT); return_value = 0;}
     else if (IS_RIGHT_ONE) {node = opt_replace_nodes(node, TREE_NODE_SIDE_LEFT); return_value = 0;}
 // вот здесь мы ремувнули node, ном нам надо его как то напечатать
+
+    #ifdef OPT_LOG
     sprintf(png_name, "mul_opt_after_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
     tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
+    #endif
 
     return return_value;
 }
@@ -1351,10 +1360,11 @@ double div_optimization(tree_node_t* node PASS_PREV_DATA) {
         //                            0                        | меняем узел на 0               | меняем узел на 0              | меняем на 0
         //                            1                        | оставляем как есть             | меняем узел на 1              | меняем на const
         //                            const                    | оставляем как есть             | меняем узел на const          | меняем на вычисл если left = right
-
+        #ifdef OPT_LOG
         char png_name[100] = {};
         sprintf(png_name, "mul_opt_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
         tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
+        #endif
 
         double return_value = NAN;
 
@@ -1363,8 +1373,10 @@ double div_optimization(tree_node_t* node PASS_PREV_DATA) {
 
         // добавить сокращение дробей
 
+        #ifdef OPT_LOG
         sprintf(png_name, "mul_opt_after_%p_%d.png", node, DEBUG_PM_OPT_PNG_NAME++);
         tree_dump_in_html(node, "LOG_OPT.html", png_name, node PASS_CURRENT_LOCATION);
+        #endif
 
         return return_value;
 }
